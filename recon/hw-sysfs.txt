@@ -1,0 +1,117 @@
+=== DT model & compatible ===
+model: Samsung BEYOND1Q CHNHK PROJECT Rev17 
+compatible: qcom,sm8150-mtp qcom,sm8150 qcom,mtp 
+
+=== /sys/class/graphics/fb0 ===
+
+=== /sys/class/drm ===
+total 0
+drwxr-xr-x   2 root root    0 2018-11-10 07:35 .
+drwxr-xr-x 134 root root    0 2018-11-10 07:35 ..
+lrwxrwxrwx   1 root root    0 2018-11-10 07:35 card0 -> ../../devices/platform/soc/ae00000.qcom,mdss_mdp/drm/card0
+lrwxrwxrwx   1 root root    0 2024-05-14 12:18 card0-DP-1 -> ../../devices/platform/soc/ae00000.qcom,mdss_mdp/drm/card0/card0-DP-1
+lrwxrwxrwx   1 root root    0 2024-05-14 12:11 card0-DSI-1 -> ../../devices/platform/soc/ae00000.qcom,mdss_mdp/drm/card0/card0-DSI-1
+lrwxrwxrwx   1 root root    0 2024-05-14 12:18 card0-Virtual-1 -> ../../devices/platform/soc/ae00000.qcom,mdss_mdp/drm/card0/card0-Virtual-1
+lrwxrwxrwx   1 root root    0 2024-05-14 12:18 renderD128 -> ../../devices/platform/soc/ae00000.qcom,mdss_mdp/drm/renderD128
+lrwxrwxrwx   1 root root    0 2024-05-14 12:18 sde-crtc-0 -> ../../devices/platform/soc/ae00000.qcom,mdss_mdp/drm/card0/sde-crtc-0
+lrwxrwxrwx   1 root root    0 2024-05-14 12:18 sde-crtc-1 -> ../../devices/platform/soc/ae00000.qcom,mdss_mdp/drm/card0/sde-crtc-1
+lrwxrwxrwx   1 root root    0 2024-05-14 12:18 sde-crtc-2 -> ../../devices/platform/soc/ae00000.qcom,mdss_mdp/drm/card0/sde-crtc-2
+-r--r--r--   1 root root 4096 2024-05-14 12:18 version
+/sys/class/drm/card0-DP-1/modes: 
+/sys/class/drm/card0-DSI-1/modes: 1440x3040x60x103603 1080x2280x60x58276 720x1520x60x25900 
+/sys/class/drm/card0-Virtual-1/modes: 4096x2160 4096x2160 2560x1600 2560x1600 1920x1440 1856x1392 1792x1344 2048x1152 1920x1200 1920x1200 1920x1080 1600x1200 1680x1050 1680x1050 1400x1050 1400x1050 1600x900 1280x1024 1440x900 1440x900 1280x960 1366x768 1366x768 1360x768 1280x800 1280x800 1280x768 1280x768 1280x720 1024x768 800x600 800x600 848x480 640x480 
+/sys/class/drm/card0-DP-1/status: disconnected 
+/sys/class/drm/card0-DSI-1/status: connected 
+/sys/class/drm/card0-Virtual-1/status: connected 
+/sys/class/drm/card0-DP-1/enabled: disabled 
+/sys/class/drm/card0-DSI-1/enabled: enabled 
+/sys/class/drm/card0-Virtual-1/enabled: disabled 
+
+=== /sys/bus/i2c/devices ===
+0-0014: i2c modalias=i2c:i2c
+0-0025: dummy modalias=i2c:dummy
+0-0036: dummy modalias=i2c:dummy
+0-0062: dummy modalias=i2c:dummy
+0-0066: max77705 modalias=i2c:max77705
+0-0069: dummy modalias=i2c:dummy
+1-0060: s2dos05pmic modalias=i2c:s2dos05pmic
+10-002b: pn547 modalias=i2c:pn547
+10-0057: hrm_max modalias=i2c:hrm_max
+10-005b: hrm_os modalias=i2c:hrm_os
+11-0048: sec_ts modalias=i2c:sec_ts
+2-0059: s2mpb02mfd modalias=i2c:s2mpb02mfd
+3-0056: s2mpb03pmic modalias=i2c:s2mpb03pmic
+4-0064: rtc6213n modalias=i2c:rtc6213n
+5-0020: a96t3x6 modalias=i2c:a96t3x6
+6-0040: cs35l41 modalias=i2c:cs35l41
+6-0041: cs35l41 modalias=i2c:cs35l41
+7-0001: eeprom modalias=i2c:eeprom
+7-0018: actuator modalias=i2c:actuator
+7-0028: nq-nci modalias=i2c:nq-nci
+8-004c: aperture modalias=i2c:aperture
+8-0051: ois modalias=i2c:ois
+9-003b: mfc-charger modalias=i2c:mfc-charger
+i2c-0: Geni-I2C modalias=
+i2c-1: soc:i2c@21 modalias=
+i2c-10: Geni-I2C modalias=
+i2c-11: Geni-I2C modalias=
+i2c-12: sde_dp_aux modalias=
+i2c-2: soc:i2c@1 modalias=
+i2c-3: soc:i2c@2 modalias=
+i2c-4: soc:i2c@20 modalias=
+i2c-5: soc:i2c@17 modalias=
+i2c-6: Geni-I2C modalias=
+i2c-7: Geni-I2C modalias=
+i2c-8: Geni-I2C modalias=
+i2c-9: Geni-I2C modalias=
+
+=== /sys/class/power_supply ===
+-- ac --
+POWER_SUPPLY_NAME=ac
+POWER_SUPPLY_ONLINE=0
+POWER_SUPPLY_TEMP=274
+-- battery --
+POWER_SUPPLY_NAME=battery
+POWER_SUPPLY_STATUS=Full
+POWER_SUPPLY_CHARGE_TYPE=Fast
+POWER_SUPPLY_HEALTH=Good
+POWER_SUPPLY_PRESENT=1
+POWER_SUPPLY_ONLINE=19
+POWER_SUPPLY_TECHNOLOGY=Li-ion
+POWER_SUPPLY_VOLTAGE_NOW=4279000
+POWER_SUPPLY_VOLTAGE_AVG=4280000
+POWER_SUPPLY_CURRENT_NOW=-3
+POWER_SUPPLY_CURRENT_AVG=0
+POWER_SUPPLY_CHARGE_FULL_DESIGN=3300000
+POWER_SUPPLY_CHARGE_FULL=3300000
+POWER_SUPPLY_CHARGE_NOW=0
+POWER_SUPPLY_CAPACITY=100
+POWER_SUPPLY_TEMP=273
+POWER_SUPPLY_TEMP_AMBIENT=273
+POWER_SUPPLY_POWER_NOW=261
+POWER_SUPPLY_POWER_AVG=196
+POWER_SUPPLY_TIME_TO_FULL_NOW=0
+POWER_SUPPLY_CHARGE_COUNTER_SHADOW=19
+POWER_SUPPLY_CHARGE_OTG_CONTROL=-1870372736
+POWER_SUPPLY_CHARGE_UNO_CONTROL=-1870372736
+POWER_SUPPLY_CHARGE_COUNTER=3273000
+-- max77705-charger --
+POWER_SUPPLY_NAME=max77705-charger
+POWER_SUPPLY_ONLINE=3
+-- max77705-fuelgauge --
+-- mfc-charger --
+POWER_SUPPLY_NAME=mfc-charger
+-- otg --
+POWER_SUPPLY_NAME=otg
+POWER_SUPPLY_ONLINE=0
+-- ps --
+POWER_SUPPLY_NAME=ps
+POWER_SUPPLY_STATUS=Unknown
+POWER_SUPPLY_ONLINE=0
+-- usb --
+POWER_SUPPLY_NAME=usb
+POWER_SUPPLY_ONLINE=1
+-- wireless --
+POWER_SUPPLY_NAME=wireless
+POWER_SUPPLY_ONLINE=0
+POWER_SUPPLY_PRESENT=1

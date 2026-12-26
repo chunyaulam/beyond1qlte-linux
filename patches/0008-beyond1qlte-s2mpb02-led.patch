@@ -1,0 +1,225 @@
+diff --git a/drivers/leds/Kconfig b/drivers/leds/Kconfig
+--- a/drivers/leds/Kconfig
++++ b/drivers/leds/Kconfig
+@@ -942,6 +942,16 @@ config LEDS_ACER_A500
+ 	help
+ 	  This option enables support for the Power Button LED of
+ 	  Acer Iconia Tab A500.
+ 
++config LEDS_S2MPB02
++	tristate "LED support for Samsung S2MPB02 camera sub-PMIC"
++	depends on LEDS_CLASS && I2C && OF
++	help
++	  This option enables torch LED support for the Samsung S2MPB02
++	  camera sub-PMIC found on Galaxy S10 (SM-G9730 / beyond1qlte).
++
++	  To compile this driver as a module, choose M here: the module
++	  will be called leds-s2mpb02.
++
+ source "drivers/leds/blink/Kconfig"
+ 
+diff --git a/drivers/leds/Makefile b/drivers/leds/Makefile
+--- a/drivers/leds/Makefile
++++ b/drivers/leds/Makefile
+@@ -112,6 +112,9 @@ obj-$(CONFIG_LEDS_SPI_BYTE)		+= leds-spi-byte.o
+ # LED Userspace Drivers
+ obj-$(CONFIG_LEDS_USER)			+= uleds.o
+ 
++# Samsung S2MPB02 torch LED
++obj-$(CONFIG_LEDS_S2MPB02)		+= leds-s2mpb02.o
++
+ # Flash and Torch LED Drivers
+ obj-$(CONFIG_LEDS_CLASS_FLASH)		+= flash/
+ 
+diff --git a/drivers/leds/leds-s2mpb02.c b/drivers/leds/leds-s2mpb02.c
+new file mode 100644
+--- /dev/null
++++ b/drivers/leds/leds-s2mpb02.c
+@@ -0,0 +1,187 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * Torch LED driver for Samsung S2MPB02 camera sub-PMIC (SM-G9730 / beyond1qlte).
++ *
++ * Register map verified from stock SM-G9730 s2mpb02_led_en() and live I2C:
++ *   0x12 FLED_CTRL1 : bits [7:6] mode (0x00 = off, 0x80 = flash, 0xC0 = torch)
++ *   0x14 FLED_CUR1  : bits [3:0] torch current (0..15; stock DT default = 9)
++ *   0x15 FLED_TIME1 : bits [3:0] torch timeout (0..15; stock DT default = 15)
++ */
++
++#include <linux/gpio/consumer.h>
++#include <linux/i2c.h>
++#include <linux/leds.h>
++#include <linux/module.h>
++#include <linux/mutex.h>
++#include <linux/of.h>
++#include <linux/property.h>
++
++#define S2MPB02_REG_FLED_CTRL1		0x12
++#define S2MPB02_REG_FLED_CUR1		0x14
++#define S2MPB02_REG_FLED_TIME1		0x15
++
++#define S2MPB02_FLED_MODE_MASK		0xc0
++#define S2MPB02_FLED_MODE_OFF		0x00
++#define S2MPB02_FLED_MODE_TORCH		0xc0
++
++#define S2MPB02_TORCH_CUR_MASK		0x0f
++#define S2MPB02_TORCH_TIME_MASK		0x0f
++#define S2MPB02_TORCH_TIME_MAX		0x0f
++
++#define S2MPB02_TORCH_DEFAULT_MAX	9
++#define S2MPB02_TORCH_HW_MAX		15
++
++struct s2mpb02_led {
++	struct i2c_client *client;
++	struct mutex lock;
++	struct led_classdev cdev;
++	struct gpio_desc *flash_gpio;
++	struct gpio_desc *torch_gpio;
++};
++
++static int s2mpb02_update_bits(struct i2c_client *client, u8 reg, u8 mask, u8 val)
++{
++	int ret;
++	u8 new_val;
++
++	ret = i2c_smbus_read_byte_data(client, reg);
++	if (ret < 0)
++		return ret;
++
++	new_val = (ret & ~mask) | (val & mask);
++	if (new_val == ret)
++		return 0;
++
++	return i2c_smbus_write_byte_data(client, reg, new_val);
++}
++
++static int s2mpb02_torch_off_locked(struct s2mpb02_led *led)
++{
++	return s2mpb02_update_bits(led->client, S2MPB02_REG_FLED_CTRL1,
++				   S2MPB02_FLED_MODE_MASK, S2MPB02_FLED_MODE_OFF);
++}
++
++static int s2mpb02_torch_set(struct led_classdev *cdev, enum led_brightness value)
++{
++	struct s2mpb02_led *led = container_of(cdev, struct s2mpb02_led, cdev);
++	int ret;
++
++	mutex_lock(&led->lock);
++
++	if (value == LED_OFF) {
++		ret = s2mpb02_torch_off_locked(led);
++		goto out;
++	}
++
++	if (value > cdev->max_brightness)
++		value = cdev->max_brightness;
++
++	ret = s2mpb02_update_bits(led->client, S2MPB02_REG_FLED_CUR1,
++				  S2MPB02_TORCH_CUR_MASK, value);
++	if (ret < 0)
++		goto out;
++
++	ret = s2mpb02_update_bits(led->client, S2MPB02_REG_FLED_TIME1,
++				  S2MPB02_TORCH_TIME_MASK, S2MPB02_TORCH_TIME_MAX);
++	if (ret < 0)
++		goto out;
++
++	ret = s2mpb02_update_bits(led->client, S2MPB02_REG_FLED_CTRL1,
++				  S2MPB02_FLED_MODE_MASK, S2MPB02_FLED_MODE_TORCH);
++
++out:
++	mutex_unlock(&led->lock);
++	return ret;
++}
++
++static int s2mpb02_led_probe(struct i2c_client *client)
++{
++	struct device *dev = &client->dev;
++	struct led_init_data init_data = {};
++	struct fwnode_handle *child;
++	struct s2mpb02_led *led;
++	u32 max_br = S2MPB02_TORCH_DEFAULT_MAX;
++	int ret;
++
++	led = devm_kzalloc(dev, sizeof(*led), GFP_KERNEL);
++	if (!led)
++		return -ENOMEM;
++
++	led->client = client;
++	mutex_init(&led->lock);
++	i2c_set_clientdata(client, led);
++
++	/* Keep external strobe/torch trigger GPIOs safely low */
++	led->flash_gpio = devm_gpiod_get_optional(dev, "flash", GPIOD_OUT_LOW);
++	if (IS_ERR(led->flash_gpio))
++		return dev_err_probe(dev, PTR_ERR(led->flash_gpio),
++				     "failed to get flash gpio\n");
++
++	led->torch_gpio = devm_gpiod_get_optional(dev, "torch", GPIOD_OUT_LOW);
++	if (IS_ERR(led->torch_gpio))
++		return dev_err_probe(dev, PTR_ERR(led->torch_gpio),
++				     "failed to get torch gpio\n");
++
++	/* Ensure LED starts off with torch timeout configured */
++	ret = s2mpb02_torch_off_locked(led);
++	if (ret < 0)
++		return dev_err_probe(dev, ret, "failed to communicate with S2MPB02\n");
++
++	ret = s2mpb02_update_bits(client, S2MPB02_REG_FLED_TIME1,
++				  S2MPB02_TORCH_TIME_MASK, S2MPB02_TORCH_TIME_MAX);
++	if (ret < 0)
++		return dev_err_probe(dev, ret, "failed to configure torch timeout\n");
++
++	child = device_get_next_child_node(dev, NULL);
++	if (child) {
++		fwnode_property_read_u32(child, "max-brightness", &max_br);
++		init_data.fwnode = child;
++	}
++
++	if (max_br == 0 || max_br > S2MPB02_TORCH_HW_MAX)
++		max_br = S2MPB02_TORCH_DEFAULT_MAX;
++
++	led->cdev.max_brightness = max_br;
++	led->cdev.brightness_set_blocking = s2mpb02_torch_set;
++
++	ret = devm_led_classdev_register_ext(dev, &led->cdev, &init_data);
++	fwnode_handle_put(child);
++	if (ret)
++		return dev_err_probe(dev, ret, "failed to register torch LED\n");
++
++	return 0;
++}
++
++static void s2mpb02_led_remove(struct i2c_client *client)
++{
++	struct s2mpb02_led *led = i2c_get_clientdata(client);
++
++	mutex_lock(&led->lock);
++	s2mpb02_torch_off_locked(led);
++	mutex_unlock(&led->lock);
++}
++
++static void s2mpb02_led_shutdown(struct i2c_client *client)
++{
++	s2mpb02_led_remove(client);
++}
++
++static const struct of_device_id s2mpb02_led_of_match[] = {
++	{ .compatible = "samsung,s2mpb02-led" },
++	{ }
++};
++MODULE_DEVICE_TABLE(of, s2mpb02_led_of_match);
++
++static struct i2c_driver s2mpb02_led_driver = {
++	.driver = {
++		.name = "leds-s2mpb02",
++		.of_match_table = s2mpb02_led_of_match,
++	},
++	.probe = s2mpb02_led_probe,
++	.remove = s2mpb02_led_remove,
++	.shutdown = s2mpb02_led_shutdown,
++};
++module_i2c_driver(s2mpb02_led_driver);
++
++MODULE_DESCRIPTION("Samsung S2MPB02 camera sub-PMIC torch LED driver");
++MODULE_LICENSE("GPL");

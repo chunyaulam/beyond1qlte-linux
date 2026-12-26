@@ -1,0 +1,451 @@
+@ Ramdump Auto Summary
+@ General Info (RWC=61)
+PRODUCT NAME = BEYOND1QLTE_CHN_HK
+SOC_HW_REVISION = v2.2
+SYSTEM_REV = 0x11
+QB link = https://android.qb.sec.samsung.net/build/80517326
+
+@ Upload Cause = 0x7cebbdbf / TZBSP_ERR_FATAL_XPU_VIOLATION
+   
+POWER ON REASON = 0x80000240000200c1
+ Off Reason        : POFF_SEQ 
+ POff Reason       : PS_HOLD 
+ On Reason         : WARM_SEQ 
+ Warm Reset Reason : PS_HOLD 
+ POn reason        : HARD_RESET[X] CABLE KEYPAD 
+ GCC_RESET_STATUS [2nd pass(XBL:0x146bf028)] ::0x00000003 = SECURE_WATCHDOG | PMIC_R
+@ DDR STATUS
+Vendor:Samsung / Revision ID:6 / DSF:101.0.0
+
+@ DDR Freq
+4.411637:    2092 MHz
+4.417574:    2092 MHz
+
+@ DDR PowerCollapse[0] / Restore[0]
+@ AOP State: Dumps are not valid
+
+@ AOP error logs:
+
+@ AP DCC Status
+L3: [Freq: 0 MHZ] / [DVCS: 0->0]
+Silver: [Freq: 0 MHZ] / [DVCS: 0->0]
+Gold: [Freq: 0 MHZ] / [DVCS: 0->0]
+GoldPrime: [Freq: 0 MHZ] / [DVCS: 0->0]
+
+CPU0: [C0] / [Stuck: 0 msecs]
+CPU1: [C0] / [Stuck: 0 msecs]
+CPU2: [C0] / [Stuck: 0 msecs]
+CPU3: [C0] / [Stuck: 0 msecs]
+CPU4: [C0] / [Stuck: 0 msecs]
+CPU5: [C0] / [Stuck: 0 msecs]
+CPU6: [C0] / [Stuck: 0 msecs]
+CPU7: [C0] / [Stuck: 0 msecs]
+
+
+
+@ Ramdump Auto Summary
+@ General Info (RWC=60)
+PRODUCT NAME = BEYOND1QLTE_CHN_HK
+SOC_HW_REVISION = v2.2
+SYSTEM_REV = 0x11
+QB link = https://android.qb.sec.samsung.net/build/80517326
+
+@ Upload Cause = 0xdcabffbf / TZBSP_ERR_FATAL_XPU_VIOLATION
+   
+POWER ON REASON = 0x8000024000020041
+ Off Reason        : POFF_SEQ 
+ POff Reason       : PS_HOLD 
+ On Reason         : WARM_SEQ 
+ Warm Reset Reason : PS_HOLD 
+ POn reason        : HARD_RESET[X] CABLE 
+ GCC_RESET_STATUS [2nd pass(XBL:0x146bf028)] ::0x00000003 = SECURE_WATCHDOG | PMIC_RESIN | 
+@ DDR STATUS
+Vendor:Samsung / Revision ID:6 / DSF:101.0.0
+
+@ DDR Freq
+4.618803:    2092 MHz
+4.624614:    2092 MHz
+
+@ DDR PowerCollapse[0] / Restore[0]
+@ AOP State: Dumps are not valid
+
+@ AOP error logs:
+
+@ AP DCC Status
+L3: [Freq: 0 MHZ] / [DVCS: 0->0]
+Silver: [Freq: 0 MHZ] / [DVCS: 0->0]
+Gold: [Freq: 0 MHZ] / [DVCS: 0->0]
+GoldPrime: [Freq: 0 MHZ] / [DVCS: 0->0]
+
+CPU0: [C0] / [Stuck: 0 msecs]
+CPU1: [C0] / [Stuck: 0 msecs]
+CPU2: [C0] / [Stuck: 0 msecs]
+CPU3: [C0] / [Stuck: 0 msecs]
+CPU4: [C0] / [Stuck: 0 msecs]
+CPU5: [C0] / [Stuck: 0 msecs]
+CPU6: [C0] / [Stuck: 0 msecs]
+CPU7: [C0] / [Stuck: 0 msecs]
+
+
+
+@ Ramdump Auto Summary
+@ General Info (RWC=59)
+PRODUCT NAME = BEYOND1QLTE_CHN_HK
+SOC_HW_REVISION = v2.2
+SYSTEM_REV = 0x11
+QB link = https://android.qb.sec.samsung.net/build/80517326
+
+@ Upload Cause = 0x4c8bbfbf / TZBSP_ERR_FATAL_XPU_VIOLATION
+   
+POWER ON REASON = 0x80000240000200c1
+ Off Reason        : POFF_SEQ 
+ POff Reason       : PS_HOLD 
+ On Reason         : WARM_SEQ 
+ Warm Reset Reason : PS_HOLD 
+ POn reason        : HARD_RESET[X] CABLE KEYPAD 
+ GCC_RESET_STATUS [2nd pass(XBL:0x146bf028)] ::0x00000003 = SECURE_WATCHDOG | PMIC_R
+@ DDR STATUS
+Vendor:Samsung / Revision ID:6 / DSF:101.0.0
+
+@ DDR Freq
+4.259514:    2092 MHz
+4.265280:    2092 MHz
+
+@ DDR PowerCollapse[0] / Restore[0]
+@ AOP State: Dumps are not valid
+
+@ AOP error logs:
+
+@ AP DCC Status
+L3: [Freq: 0 MHZ] / [DVCS: 0->0]
+Silver: [Freq: 0 MHZ] / [DVCS: 0->0]
+Gold: [Freq: 0 MHZ] / [DVCS: 0->0]
+GoldPrime: [Freq: 0 MHZ] / [DVCS: 0->0]
+
+CPU0: [C0] / [Stuck: 0 msecs]
+CPU1: [C0] / [Stuck: 0 msecs]
+CPU2: [C0] / [Stuck: 0 msecs]
+CPU3: [C0] / [Stuck: 0 msecs]
+CPU4: [C0] / [Stuck: 0 msecs]
+CPU5: [C0] / [Stuck: 0 msecs]
+CPU6: [C0] / [Stuck: 0 msecs]
+CPU7: [C0] / [Stuck: 0 msecs]
+
+
+
+@ Ramdump Auto Summary
+@ General Info (RWC=58)
+PRODUCT NAME = BEYOND1QLTE_CHN_HK
+SOC_HW_REVISION = v2.2
+SYSTEM_REV = 0x11
+QB link = https://android.qb.sec.samsung.net/build/80517326
+
+@ Upload Cause = 0x5cfbbffb / TZBSP_ERR_FATAL_XPU_VIOLATION
+   
+POWER ON REASON = 0x8000024000020041
+ Off Reason        : POFF_SEQ 
+ POff Reason       : PS_HOLD 
+ On Reason         : WARM_SEQ 
+ Warm Reset Reason : PS_HOLD 
+ POn reason        : HARD_RESET[X] CABLE 
+ GCC_RESET_STATUS [2nd pass(XBL:0x146bf028)] ::0x00000003 = SECURE_WATCHDOG | PMIC_RESIN | 
+@ DDR STATUS
+Vendor:Samsung / Revision ID:6 / DSF:101.0.0
+
+@ DDR Freq
+18.455924:    2092 MHz
+18.457026:    2092 MHz
+
+@ DDR PowerCollapse[0] / Restore[0]
+@ AOP State: Dumps are not valid
+
+@ AOP error logs:
+
+@ AP DCC Status
+L3: [Freq: 0 MHZ] / [DVCS: 0->0]
+Silver: [Freq: 0 MHZ] / [DVCS: 0->0]
+Gold: [Freq: 0 MHZ] / [DVCS: 0->0]
+GoldPrime: [Freq: 0 MHZ] / [DVCS: 0->0]
+
+CPU0: [C0] / [Stuck: 0 msecs]
+CPU1: [C0] / [Stuck: 0 msecs]
+CPU2: [C0] / [Stuck: 0 msecs]
+CPU3: [C0] / [Stuck: 0 msecs]
+CPU4: [C0] / [Stuck: 0 msecs]
+CPU5: [C0] / [Stuck: 0 msecs]
+CPU6: [C0] / [Stuck: 0 msecs]
+CPU7: [C0] / [Stuck: 0 msecs]
+
+
+
+@ Ramdump Auto Summary
+@ General Info (RWC=57)
+PRODUCT NAME = BEYOND1QLTE_CHN_HK
+SOC_HW_REVISION = v2.2
+SYSTEM_REV = 0x11
+QB link = https://android.qb.sec.samsung.net/build/80517326
+
+@ Upload Cause = 0x7cebffff / TZBSP_ERR_FATAL_XPU_VIOLATION
+   
+POWER ON REASON = 0x8000024000020041
+ Off Reason        : POFF_SEQ 
+ POff Reason       : PS_HOLD 
+ On Reason         : WARM_SEQ 
+ Warm Reset Reason : PS_HOLD 
+ POn reason        : HARD_RESET[X] CABLE 
+ GCC_RESET_STATUS [2nd pass(XBL:0x146bf028)] ::0x00000003 = SECURE_WATCHDOG | PMIC_RESIN | 
+@ DDR STATUS
+Vendor:Samsung / Revision ID:6 / DSF:101.0.0
+
+@ DDR Freq
+18.458730:    2092 MHz
+18.464552:    2092 MHz
+
+@ DDR PowerCollapse[0] / Restore[0]
+@ AOP State: Dumps are not valid
+
+@ AOP error logs:
+
+@ AP DCC Status
+L3: [Freq: 0 MHZ] / [DVCS: 0->0]
+Silver: [Freq: 0 MHZ] / [DVCS: 0->0]
+Gold: [Freq: 0 MHZ] / [DVCS: 0->0]
+GoldPrime: [Freq: 0 MHZ] / [DVCS: 0->0]
+
+CPU0: [C0] / [Stuck: 0 msecs]
+CPU1: [C0] / [Stuck: 0 msecs]
+CPU2: [C0] / [Stuck: 0 msecs]
+CPU3: [C0] / [Stuck: 0 msecs]
+CPU4: [C0] / [Stuck: 0 msecs]
+CPU5: [C0] / [Stuck: 0 msecs]
+CPU6: [C0] / [Stuck: 0 msecs]
+CPU7: [C0] / [Stuck: 0 msecs]
+
+
+
+@ Ramdump Auto Summary
+@ General Info (RWC=56)
+PRODUCT NAME = BEYOND1QLTE_CHN_HK
+SOC_HW_REVISION = v2.2
+SYSTEM_REV = 0x11
+QB link = https://android.qb.sec.samsung.net/build/80517326
+
+@ Upload Cause = 0x5cebffbf / TZBSP_ERR_FATAL_XPU_VIOLATION
+   
+POWER ON REASON = 0x8000024000020001
+ Off Reason        : POFF_SEQ 
+ POff Reason       : PS_HOLD 
+ On Reason         : WARM_SEQ 
+ Warm Reset Reason : PS_HOLD 
+ POn reason        : HARD_RESET[X] 
+ GCC_RESET_STATUS [2nd pass(XBL:0x146bf028)] ::0x00000003 = SECURE_WATCHDOG | PMIC_RESIN | 
+
+@ DDR STATUS
+Vendor:Samsung / Revision ID:6 / DSF:101.0.0
+
+@ DDR Freq
+18.147498:    2092 MHz
+18.153254:    2092 MHz
+
+@ DDR PowerCollapse[0] / Restore[0]
+@ AOP State: Dumps are not valid
+
+@ AOP error logs:
+
+@ AP DCC Status
+L3: [Freq: 0 MHZ] / [DVCS: 0->0]
+Silver: [Freq: 0 MHZ] / [DVCS: 0->0]
+Gold: [Freq: 0 MHZ] / [DVCS: 0->0]
+GoldPrime: [Freq: 0 MHZ] / [DVCS: 0->0]
+
+CPU0: [C0] / [Stuck: 0 msecs]
+CPU1: [C0] / [Stuck: 0 msecs]
+CPU2: [C0] / [Stuck: 0 msecs]
+CPU3: [C0] / [Stuck: 0 msecs]
+CPU4: [C0] / [Stuck: 0 msecs]
+CPU5: [C0] / [Stuck: 0 msecs]
+CPU6: [C0] / [Stuck: 0 msecs]
+CPU7: [C0] / [Stuck: 0 msecs]
+
+
+
+@ Ramdump Auto Summary
+@ General Info (RWC=55)
+PRODUCT NAME = BEYOND1QLTE_CHN_HK
+SOC_HW_REVISION = v2.2
+SYSTEM_REV = 0x11
+QB link = https://android.qb.sec.samsung.net/build/80517326
+
+@ Upload Cause = 0x4ccbffbf / TZBSP_ERR_FATAL_XPU_VIOLATION
+   
+POWER ON REASON = 0x8000024000020041
+ Off Reason        : POFF_SEQ 
+ POff Reason       : PS_HOLD 
+ On Reason         : WARM_SEQ 
+ Warm Reset Reason : PS_HOLD 
+ POn reason        : HARD_RESET[X] CABLE 
+ GCC_RESET_STATUS [2nd pass(XBL:0x146bf028)] ::0x00000003 = SECURE_WATCHDOG | PMIC_RESIN | 
+@ DDR STATUS
+Vendor:Samsung / Revision ID:6 / DSF:101.0.0
+
+@ DDR Freq
+18.500414:    2092 MHz
+18.501431:    2092 MHz
+
+@ DDR PowerCollapse[0] / Restore[0]
+@ AOP State: Dumps are not valid
+
+@ AOP error logs:
+
+@ AP DCC Status
+L3: [Freq: 0 MHZ] / [DVCS: 0->0]
+Silver: [Freq: 0 MHZ] / [DVCS: 0->0]
+Gold: [Freq: 0 MHZ] / [DVCS: 0->0]
+GoldPrime: [Freq: 0 MHZ] / [DVCS: 0->0]
+
+CPU0: [C0] / [Stuck: 0 msecs]
+CPU1: [C0] / [Stuck: 0 msecs]
+CPU2: [C0] / [Stuck: 0 msecs]
+CPU3: [C0] / [Stuck: 0 msecs]
+CPU4: [C0] / [Stuck: 0 msecs]
+CPU5: [C0] / [Stuck: 0 msecs]
+CPU6: [C0] / [Stuck: 0 msecs]
+CPU7: [C0] / [Stuck: 0 msecs]
+
+
+
+@ Ramdump Auto Summary
+@ General Info (RWC=54)
+PRODUCT NAME = BEYOND1QLTE_CHN_HK
+SOC_HW_REVISION = v2.2
+SYSTEM_REV = 0x11
+QB link = https://android.qb.sec.samsung.net/build/80517326
+
+@ Upload Cause = 0xec8bffbb / TZBSP_ERR_FATAL_XPU_VIOLATION
+   
+POWER ON REASON = 0x8000024000020041
+ Off Reason        : POFF_SEQ 
+ POff Reason       : PS_HOLD 
+ On Reason         : WARM_SEQ 
+ Warm Reset Reason : PS_HOLD 
+ POn reason        : HARD_RESET[X] CABLE 
+ GCC_RESET_STATUS [2nd pass(XBL:0x146bf028)] ::0x00000003 = SECURE_WATCHDOG | PMIC_RESIN | 
+@ DDR STATUS
+Vendor:Samsung / Revision ID:6 / DSF:101.0.0
+
+@ DDR Freq
+18.461465:    2092 MHz
+18.467222:    2092 MHz
+
+@ DDR PowerCollapse[0] / Restore[0]
+@ AOP State: Dumps are not valid
+
+@ AOP error logs:
+
+@ AP DCC Status
+L3: [Freq: 0 MHZ] / [DVCS: 0->0]
+Silver: [Freq: 0 MHZ] / [DVCS: 0->0]
+Gold: [Freq: 0 MHZ] / [DVCS: 0->0]
+GoldPrime: [Freq: 0 MHZ] / [DVCS: 0->0]
+
+CPU0: [C0] / [Stuck: 0 msecs]
+CPU1: [C0] / [Stuck: 0 msecs]
+CPU2: [C0] / [Stuck: 0 msecs]
+CPU3: [C0] / [Stuck: 0 msecs]
+CPU4: [C0] / [Stuck: 0 msecs]
+CPU5: [C0] / [Stuck: 0 msecs]
+CPU6: [C0] / [Stuck: 0 msecs]
+CPU7: [C0] / [Stuck: 0 msecs]
+
+
+
+@ Ramdump Auto Summary
+@ General Info (RWC=53)
+PRODUCT NAME = BEYOND1QLTE_CHN_HK
+SOC_HW_REVISION = v2.2
+SYSTEM_REV = 0x11
+QB link = https://android.qb.sec.samsung.net/build/80517326
+
+@ Upload Cause = 0x4cbbb7ff / TZBSP_ERR_FATAL_XPU_VIOLATION
+   
+POWER ON REASON = 0x8000024000020041
+ Off Reason        : POFF_SEQ 
+ POff Reason       : PS_HOLD 
+ On Reason         : WARM_SEQ 
+ Warm Reset Reason : PS_HOLD 
+ POn reason        : HARD_RESET[X] CABLE 
+ GCC_RESET_STATUS [2nd pass(XBL:0x146bf028)] ::0x00000003 = SECURE_WATCHDOG | PMIC_RESIN | 
+@ DDR STATUS
+Vendor:Samsung / Revision ID:6 / DSF:101.0.0
+
+@ DDR Freq
+18.488735:    2092 MHz
+18.494506:    2092 MHz
+
+@ DDR PowerCollapse[0] / Restore[0]
+@ AOP State: Dumps are not valid
+
+@ AOP error logs:
+
+@ AP DCC Status
+L3: [Freq: 0 MHZ] / [DVCS: 0->0]
+Silver: [Freq: 0 MHZ] / [DVCS: 0->0]
+Gold: [Freq: 0 MHZ] / [DVCS: 0->0]
+GoldPrime: [Freq: 0 MHZ] / [DVCS: 0->0]
+
+CPU0: [C0] / [Stuck: 0 msecs]
+CPU1: [C0] / [Stuck: 0 msecs]
+CPU2: [C0] / [Stuck: 0 msecs]
+CPU3: [C0] / [Stuck: 0 msecs]
+CPU4: [C0] / [Stuck: 0 msecs]
+CPU5: [C0] / [Stuck: 0 msecs]
+CPU6: [C0] / [Stuck: 0 msecs]
+CPU7: [C0] / [Stuck: 0 msecs]
+
+
+
+@ Ramdump Auto Summary
+@ General Info (RWC=52)
+PRODUCT NAME = BEYOND1QLTE_CHN_HK
+SOC_HW_REVISION = v2.2
+SYSTEM_REV = 0x11
+QB link = https://android.qb.sec.samsung.net/build/80517326
+
+@ Upload Cause = 0xdc9bbffb / TZBSP_ERR_FATAL_XPU_VIOLATION
+   
+POWER ON REASON = 0x8000024000020041
+ Off Reason        : POFF_SEQ 
+ POff Reason       : PS_HOLD 
+ On Reason         : WARM_SEQ 
+ Warm Reset Reason : PS_HOLD 
+ POn reason        : HARD_RESET[X] CABLE 
+ GCC_RESET_STATUS [2nd pass(XBL:0x146bf028)] ::0x00000003 = SECURE_WATCHDOG | PMIC_RESIN | 
+@ DDR STATUS
+Vendor:Samsung / Revision ID:6 / DSF:101.0.0
+
+@ DDR Freq
+12.147199:    2092 MHz
+12.153134:    2092 MHz
+
+@ DDR PowerCollapse[0] / Restore[0]
+@ AOP State: Dumps are not valid
+
+@ AOP error logs:
+
+@ AP DCC Status
+L3: [Freq: 0 MHZ] / [DVCS: 0->0]
+Silver: [Freq: 0 MHZ] / [DVCS: 0->0]
+Gold: [Freq: 0 MHZ] / [DVCS: 0->0]
+GoldPrime: [Freq: 0 MHZ] / [DVCS: 0->0]
+
+CPU0: [C0] / [Stuck: 0 msecs]
+CPU1: [C0] / [Stuck: 0 msecs]
+CPU2: [C0] / [Stuck: 0 msecs]
+CPU3: [C0] / [Stuck: 0 msecs]
+CPU4: [C0] / [Stuck: 0 msecs]
+CPU5: [C0] / [Stuck: 0 msecs]
+CPU6: [C0] / [Stuck: 0 msecs]
+CPU7: [C0] / [Stuck: 0 msecs]
+
+
+

@@ -1,0 +1,187 @@
+diff --git a/drivers/slimbus/qcom-ngd-ctrl.c b/drivers/slimbus/qcom-ngd-ctrl.c
+index cd40ab839..991ad787d 100644
+--- a/drivers/slimbus/qcom-ngd-ctrl.c
++++ b/drivers/slimbus/qcom-ngd-ctrl.c
+@@ -1455,7 +1455,7 @@ static void qcom_slim_ngd_up_worker(struct work_struct *work)
+ 
+ 	/* Make sure qmi service is up before continuing */
+ 	if (!wait_for_completion_interruptible_timeout(&ctrl->qmi_up,
+-						       msecs_to_jiffies(MSEC_PER_SEC))) {
++						       msecs_to_jiffies(15000))) {
+ 		dev_err(ctrl->dev, "QMI wait timeout\n");
+ 		return;
+ 	}
+diff --git a/sound/soc/codecs/wcd934x.c b/sound/soc/codecs/wcd934x.c
+index 3c22f7149..8aa1838fa 100644
+--- a/sound/soc/codecs/wcd934x.c
++++ b/sound/soc/codecs/wcd934x.c
+@@ -552,6 +552,8 @@ struct wcd934x_codec {
+ 	struct wcd_mbhc_intr intr_ids;
+ 	bool mbhc_started;
+ 	struct mutex micb_lock;
++	struct mutex mbhc_mclk_lock;
++	int mbhc_mclk_users;
+ 	u32 micb_ref[WCD934X_MAX_MICBIAS];
+ 	u32 pullup_ref[WCD934X_MAX_MICBIAS];
+ };
+@@ -2172,7 +2174,7 @@ static int wcd934x_init_dmic(struct snd_soc_component *comp)
+ 	u32 def_dmic_rate, dmic_clk_drv;
+ 	int ret;
+ 
+-	ret = wcd_dt_parse_mbhc_data(comp->dev, &wcd->mbhc_cfg);
++	ret = wcd_dt_parse_mbhc_data(comp->dev->parent, &wcd->mbhc_cfg);
+ 	if (ret)
+ 		return ret;
+ 
+@@ -2457,13 +2459,21 @@ static int wcd934x_mbhc_request_micbias(struct snd_soc_component *component,
+ 	struct wcd934x_codec *wcd = dev_get_drvdata(component->dev);
+ 	int ret;
+ 
+-	if (req == MICB_ENABLE)
+-		__wcd934x_cdc_mclk_enable(wcd, true);
++	if (req == MICB_ENABLE) {
++		mutex_lock(&wcd->mbhc_mclk_lock);
++		if (wcd->mbhc_mclk_users++ == 0)
++			__wcd934x_cdc_mclk_enable(wcd, true);
++		mutex_unlock(&wcd->mbhc_mclk_lock);
++	}
+ 
+ 	ret = wcd934x_micbias_control(component, micb_num, req, false);
+ 
+-	if (req == MICB_DISABLE)
+-		__wcd934x_cdc_mclk_enable(wcd, false);
++	if (req == MICB_DISABLE) {
++		mutex_lock(&wcd->mbhc_mclk_lock);
++		if (wcd->mbhc_mclk_users > 0 && --wcd->mbhc_mclk_users == 0)
++			__wcd934x_cdc_mclk_enable(wcd, false);
++		mutex_unlock(&wcd->mbhc_mclk_lock);
++	}
+ 
+ 	return ret;
+ }
+@@ -5859,9 +5869,14 @@ static int wcd934x_codec_probe(struct platform_device *pdev)
+ 	wcd->sdev = to_slim_device(data->dev);
+ 	mutex_init(&wcd->sysclk_mutex);
+ 	mutex_init(&wcd->micb_lock);
++	mutex_init(&wcd->mbhc_mclk_lock);
+ 	wcd->common.dev = dev->parent;
+ 	wcd->common.max_bias = 4;
+ 
++	ret = wcd_dt_parse_micbias_info(&wcd->common);
++	if (ret)
++		return ret;
++
+ 	ret = wcd934x_codec_parse_data(wcd);
+ 	if (ret)
+ 		return ret;
+diff --git a/sound/soc/qcom/sdm845.c b/sound/soc/qcom/sdm845.c
+index a233b8004..d1abafc36 100644
+--- a/sound/soc/qcom/sdm845.c
++++ b/sound/soc/qcom/sdm845.c
+@@ -155,6 +155,30 @@ static int sdm845_tdm_snd_hw_params(struct snd_pcm_substream *substream,
+ 	}
+ 
+ 	for_each_rtd_codec_dais(rtd, j, codec_dai) {
++		if (!strcmp(codec_dai->name, "cs35l41-pcm")) {
++			unsigned int rx_slot = !strcmp(codec_dai->component->name_prefix, "Right") ? 1 : 0;
++
++			ret = snd_soc_dai_set_channel_map(codec_dai, 0, NULL, 1, &rx_slot);
++			if (ret < 0) {
++				dev_err(rtd->dev, "cs35l41 chan map err:%d\n", ret);
++				return ret;
++			}
++			ret = snd_soc_dai_set_sysclk(codec_dai, 0, TDM_BCLK_RATE,
++						     SNDRV_PCM_STREAM_PLAYBACK);
++			if (ret < 0) {
++				dev_err(rtd->dev, "cs35l41 sysclk err:%d\n", ret);
++				return ret;
++			}
++			/* CS35L41_CLKID_SCLK = 0: lock PLL onto incoming TDM SCLK */
++			ret = snd_soc_component_set_sysclk(codec_dai->component,
++							   0, 0, TDM_BCLK_RATE,
++							   SND_SOC_CLOCK_IN);
++			if (ret < 0) {
++				dev_err(rtd->dev, "cs35l41 comp sysclk err:%d\n", ret);
++				return ret;
++			}
++			continue;
++		}
+ 
+ 		if (!strcmp(codec_dai->component->name_prefix, "Left")) {
+ 			ret = snd_soc_dai_set_tdm_slot(
+@@ -211,6 +235,8 @@ static int sdm845_snd_hw_params(struct snd_pcm_substream *substream,
+ 			dev_err(rtd->dev,
+ 				"snd_soc_dai_set_sysclk err = %d\n", ret);
+ 		break;
++	case SECONDARY_TDM_RX_0:
++	case SECONDARY_TDM_TX_0:
+ 	case QUATERNARY_TDM_RX_0:
+ 	case QUATERNARY_TDM_TX_0:
+ 		ret = sdm845_tdm_snd_hw_params(substream, params);
+@@ -379,22 +405,35 @@ static int sdm845_snd_startup(struct snd_pcm_substream *substream)
+ 		snd_soc_dai_set_fmt(cpu_dai, fmt);
+ 		break;
+ 
++	case SECONDARY_TDM_RX_0:
++	case SECONDARY_TDM_TX_0:
+ 	case QUATERNARY_TDM_RX_0:
+ 	case QUATERNARY_TDM_TX_0:
+ 		if (++(data->quat_tdm_clk_count) == 1) {
+-			snd_soc_dai_set_sysclk(cpu_dai,
+-				Q6AFE_LPASS_CLK_ID_QUAD_TDM_IBIT,
++			int clk_id = (cpu_dai->id == SECONDARY_TDM_RX_0 ||
++				      cpu_dai->id == SECONDARY_TDM_TX_0) ?
++				     Q6AFE_LPASS_CLK_ID_SEC_TDM_IBIT :
++				     Q6AFE_LPASS_CLK_ID_QUAD_TDM_IBIT;
++			snd_soc_dai_set_sysclk(cpu_dai, clk_id,
+ 				TDM_BCLK_RATE, SNDRV_PCM_STREAM_PLAYBACK);
+ 		}
+ 
+ 		codec_dai_fmt |= SND_SOC_DAIFMT_IB_NF | SND_SOC_DAIFMT_DSP_B;
+ 
+ 		for_each_rtd_codec_dais(rtd, j, codec_dai) {
++			unsigned int this_fmt = codec_dai_fmt;
++
++			if (!strcmp(codec_dai->name, "cs35l41-pcm")) {
++				this_fmt = (codec_dai_fmt & ~SND_SOC_DAIFMT_FORMAT_MASK) |
++					   SND_SOC_DAIFMT_DSP_A;
++				this_fmt = (this_fmt & ~SND_SOC_DAIFMT_INV_MASK) |
++					   SND_SOC_DAIFMT_NB_NF;
++			}
+ 
+ 			if (!strcmp(codec_dai->component->name_prefix,
+ 				    "Left")) {
+ 				ret = snd_soc_dai_set_fmt(
+-						codec_dai, codec_dai_fmt);
++						codec_dai, this_fmt);
+ 				if (ret < 0) {
+ 					dev_err(rtd->dev,
+ 						"Left TDM fmt err:%d\n", ret);
+@@ -405,7 +444,7 @@ static int sdm845_snd_startup(struct snd_pcm_substream *substream)
+ 			if (!strcmp(codec_dai->component->name_prefix,
+ 				    "Right")) {
+ 				ret = snd_soc_dai_set_fmt(
+-						codec_dai, codec_dai_fmt);
++						codec_dai, this_fmt);
+ 				if (ret < 0) {
+ 					dev_err(rtd->dev,
+ 						"Right TDM slot err:%d\n", ret);
+@@ -454,11 +493,16 @@ static void  sdm845_snd_shutdown(struct snd_pcm_substream *substream)
+ 		}
+ 		break;
+ 
++	case SECONDARY_TDM_RX_0:
++	case SECONDARY_TDM_TX_0:
+ 	case QUATERNARY_TDM_RX_0:
+ 	case QUATERNARY_TDM_TX_0:
+ 		if (--(data->quat_tdm_clk_count) == 0) {
+-			snd_soc_dai_set_sysclk(cpu_dai,
+-				Q6AFE_LPASS_CLK_ID_QUAD_TDM_IBIT,
++			int clk_id = (cpu_dai->id == SECONDARY_TDM_RX_0 ||
++				      cpu_dai->id == SECONDARY_TDM_TX_0) ?
++				     Q6AFE_LPASS_CLK_ID_SEC_TDM_IBIT :
++				     Q6AFE_LPASS_CLK_ID_QUAD_TDM_IBIT;
++			snd_soc_dai_set_sysclk(cpu_dai, clk_id,
+ 				0, SNDRV_PCM_STREAM_PLAYBACK);
+ 		}
+ 		break;

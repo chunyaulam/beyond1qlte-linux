@@ -1,0 +1,287 @@
+
+[DRIVER] Step 1: waiting for initial shell> prompt
+Welcome to Thor Shell v1.1.0!
+Successfully loaded "usb.ids" from cache.
+                                                    
+⣷ Please be patient, loading device name database...
+                                                    Type "help" for list of commands.
+To start off, type "connect" to initiate a connection.
+~~~~~~~~ Platform specific notes ~~~~~~~~
+You have to run Thor as root or edit udev rules as follows:
+1) create and open /etc/udev/rules.d/51-android.rules in an editor
+2) enter SUBSYSTEM=="usb", ATTR{idVendor}=="04e8", MODE="0666", GROUP="YourUserGroupHere"
+Additionally, you may have to disable the cdc_acm kernel module:
+1) To temporarily unload, run "sudo modprobe -r cdc_acm"
+2) To disable it, run "echo 'blacklist cdc_acm' | sudo tee -a /etc/modprobe.d/cdc_acm-blacklist.conf"
+shell> 
+[DRIVER] Step 2: waiting for device selection prompt
+connect
+Choose a device to connect to:                              
+                                                            
+> GT-I9100 Phone [Galaxy S II] (Download mode) (ID 002:003) 
+  Cancel operation                                          Choose a device to connect to:                              
+                                                            
+> GT-I9100 Phone [Galaxy S II] (Download mode) (ID 002:003) 
+  Cancel operation                                          
+[DRIVER] Selecting first device line: > GT-I9100 Phone [Galaxy S II] (Download mode) (ID 002:003)
+
+[DRIVER] Step 3: waiting for connection success and shell>
+Successfully connected to the device!
+Now run "begin" with the protocol you need.
+shell> 
+[DRIVER] Step 4: waiting for Odin session success and shell>
+begin odin
+[03:05:22 INF] Unknown2 is not zero: 80
+[03:05:22 INF] Please contact me (TheAirBlow) about this in XDA DMs!
+[03:05:22 INF] If you would cooperate, we could uncover hidden features!
+Successfully began an Odin session!
+shell> 
+[DRIVER] Step 5: waiting for partition MultiSelectionPrompt
+flashTar /home/user/magisk-flash
+Choose what partitions to flash from magisk_patched-31100_2uCaY.tar:
+                                                                    
+> [ ] vbmeta.img (VBMETA)                                           
+  [ ] boot.img (BOOT)                                               
+  [ ] recovery.img (RECOVERY)                                       
+                                                                    
+(Press <space> to select, <enter> to accept)                        Choose what partitions to flash from magisk_patched-31100_2uCaY.tar:
+                                                                    
+> [ ] vbmeta.img (VBMETA)                                           
+  [ ] boot.img (BOOT)                                               
+  [ ] recovery.img (RECOVERY)                                       
+                                                                    
+(Press <space> to select, <enter> to accept)                        
+[DRIVER] Detected 3 unique selectable image lines (from last redraw):
+  - > [ ] vbmeta.img (VBMETA)
+  - [ ] boot.img (BOOT)
+  - [ ] recovery.img (RECOVERY)
+Choose what partitions to flash from magisk_patched-31100_2uCaY.tar:
+                                                                    
+> [X] vbmeta.img (VBMETA)                                           
+  [ ] boot.img (BOOT)                                               
+  [ ] recovery.img (RECOVERY)                                       
+                                                                    
+(Press <space> to select, <enter> to accept)                        Choose what partitions to flash from magisk_patched-31100_2uCaY.tar:
+                                                                    
+  [X] vbmeta.img (VBMETA)                                           
+> [ ] boot.img (BOOT)                                               
+  [ ] recovery.img (RECOVERY)                                       
+                                                                    
+(Press <space> to select, <enter> to accept)                        Choose what partitions to flash from magisk_patched-31100_2uCaY.tar:
+                                                                    
+  [X] vbmeta.img (VBMETA)                                           
+> [X] boot.img (BOOT)                                               
+  [ ] recovery.img (RECOVERY)                                       
+                                                                    
+(Press <space> to select, <enter> to accept)                        Choose what partitions to flash from magisk_patched-31100_2uCaY.tar:
+                                                                    
+  [X] vbmeta.img (VBMETA)                                           
+  [X] boot.img (BOOT)                                               
+> [ ] recovery.img (RECOVERY)                                       
+                                                                    
+(Press <space> to select, <enter> to accept)                        Choose what partitions to flash from magisk_patched-31100_2uCaY.tar:
+                                                                    
+  [X] vbmeta.img (VBMETA)                                           
+  [X] boot.img (BOOT)                                               
+> [X] recovery.img (RECOVERY)                                       
+                                                                    
+(Press <space> to select, <enter> to accept)                        
+[DRIVER] Step 6: waiting for confirmation prompt
+You chose to flash 3 partitions in total:
+vbmeta.img from magisk_patched-31100_2uCaY.tar on partition VBMETA
+boot.img from magisk_patched-31100_2uCaY.tar on partition BOOT
+recovery.img from magisk_patched-31100_2uCaY.tar on partition RECOVERY
+Are you absolutely sure you want to flash those? [y/n] (n): 
+[DRIVER] Summary before confirm:
+You chose to flash 3 partitions in total:
+vbmeta.img from magisk_patched-31100_2uCaY.tar on partition VBMETA
+boot.img from magisk_patched-31100_2uCaY.tar on partition BOOT
+recovery.img from magisk_patched-31100_2uCaY.tar on partition RECOVERY
+Are you absolutely sure you want to flash those? [y/n] (n): 
+
+[DRIVER] SAFETY CHECK PASSED (images=['boot.img', 'recovery.img', 'vbmeta.img']). Confirming flash with 'y'
+
+[DRIVER] Step 7: waiting for flashing to complete and shell> prompt
+y
+                                                                                                                  
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB      00:00:00
+       Sending flash sequence 1 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   1% 21.3 MiB/s 1.0/64.0 MiB 00:00:02
+                                                                                                                                                                                                                                    
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB      00:00:00
+       Sending flash sequence 1 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   6% 29.8 MiB/s 4.0/64.0 MiB 00:00:02
+                                                                                                                                                                                                                                    
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB      00:00:00
+       Sending flash sequence 1 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  12% 30.7 MiB/s 8.0/64.0 MiB 00:00:01
+                                                                                                                                                                                                                                     
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00
+       Sending flash sequence 1 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  17% 31.2 MiB/s 11.0/64.0 MiB 00:00:01
+                                                                                                                                                                                                                                      
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00
+       Sending flash sequence 1 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  23% 31.6 MiB/s 15.0/64.0 MiB 00:00:01
+                                                                                                                                                                                                                                      
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00
+       Sending flash sequence 1 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  28% 31.8 MiB/s 18.0/64.0 MiB 00:00:01
+                                                                                                                                                                                                                                      
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00
+       Sending flash sequence 1 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  34% 32.0 MiB/s 22.0/64.0 MiB 00:00:01
+                                                                                                                                                                                                                                      
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00
+       Sending flash sequence 1 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  39% 32.1 MiB/s 25.0/64.0 MiB 00:00:01
+                                                                                                                                                                                                                                      
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00
+       Sending flash sequence 1 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  45% 32.2 MiB/s 29.0/64.0 MiB 00:00:01
+                                                                                                                                                                                                                                      
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00
+       Sending flash sequence 2 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  50% 31.6 MiB/s 32.0/64.0 MiB 00:00:01
+                                                                                                                                                                                                                                      
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00
+       Sending flash sequence 2 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  54% 31.6 MiB/s 35.0/64.0 MiB 00:00:00
+                                                                                                                                                                                                                                      
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00
+       Sending flash sequence 2 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  60% 31.6 MiB/s 39.0/64.0 MiB 00:00:00
+                                                                                                                                                                                                                                      
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00
+       Sending flash sequence 2 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  65% 31.7 MiB/s 42.0/64.0 MiB 00:00:00
+                                                                                                                                                                                                                                      
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00
+       Sending flash sequence 2 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  71% 31.7 MiB/s 46.0/64.0 MiB 00:00:00
+                                                                                                                                                                                                                                      
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00
+       Sending flash sequence 2 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  76% 31.7 MiB/s 49.0/64.0 MiB 00:00:00
+                                                                                                                                                                                                                                      
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00
+       Sending flash sequence 2 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  82% 31.8 MiB/s 53.0/64.0 MiB 00:00:00
+                                                                                                                                                                                                                                      
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00
+       Sending flash sequence 2 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  87% 31.9 MiB/s 56.0/64.0 MiB 00:00:00
+                                                                                                                                                                                                                                      
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00
+  Flashing sequence 2 / 3 onto BOOT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  93% 32.0 MiB/s 60.0/64.0 MiB 00:00:00
+                                                                                                                                                                                                                                      
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00
+       Sending flash sequence 3 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  98% 31.6 MiB/s 63.0/64.0 MiB 00:00:00
+                                                                                                                                                                                                                                      
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB      00:00:00 
+  Flashing sequence 3 / 3 onto BOOT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            64.0 MiB     00:00:00 
+       Sending flash sequence 1 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   1% 25.7 MiB/s 1.0/79.0 MiB 00:00:03 
+                                                                                                                                                                                                                                      
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB      00:00:00 
+  Flashing sequence 3 / 3 onto BOOT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            64.0 MiB     00:00:00 
+       Sending flash sequence 1 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   2% 29.3 MiB/s 2.0/79.0 MiB 00:00:02 
+                                                                                                                                                                                                                                      
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB      00:00:00 
+  Flashing sequence 3 / 3 onto BOOT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            64.0 MiB     00:00:00 
+       Sending flash sequence 1 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   2% 29.3 MiB/s 2.0/79.0 MiB 00:00:02 
+                                                                                                                                                                                                                                      
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB      00:00:00 
+  Flashing sequence 3 / 3 onto BOOT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            64.0 MiB     00:00:00 
+       Sending flash sequence 1 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   2% 29.3 MiB/s 2.0/79.0 MiB 00:00:02 
+                                                                                                                                                                                                                                      
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%           8.1 KiB      00:00:00  
+  Flashing sequence 3 / 3 onto BOOT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%           64.0 MiB     00:00:00  
+       Sending flash sequence 1 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   5% 8.5 MiB/s 4.0/79.0 MiB 00:00:08  
+                                                                                                                                                                                                                                      
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB      00:00:00 
+  Flashing sequence 3 / 3 onto BOOT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            64.0 MiB     00:00:00 
+       Sending flash sequence 1 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  10% 13.3 MiB/s 8.0/79.0 MiB 00:00:05 
+                                                                                                                                                                                                                                      
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00
+  Flashing sequence 3 / 3 onto BOOT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            64.0 MiB      00:00:00
+       Sending flash sequence 1 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  13% 15.7 MiB/s 11.0/79.0 MiB 00:00:04
+                                                                                                                                                                                                                                      
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00
+  Flashing sequence 3 / 3 onto BOOT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            64.0 MiB      00:00:00
+       Sending flash sequence 1 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  20% 16.7 MiB/s 16.0/79.0 MiB 00:00:03
+                                                                                                                                                                                                                                      
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00
+  Flashing sequence 3 / 3 onto BOOT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            64.0 MiB      00:00:00
+       Sending flash sequence 1 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  24% 18.1 MiB/s 19.0/79.0 MiB 00:00:03
+                                                                                                                                                                                                                                      
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00
+  Flashing sequence 3 / 3 onto BOOT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            64.0 MiB      00:00:00
+       Sending flash sequence 1 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  29% 19.6 MiB/s 23.0/79.0 MiB 00:00:02
+                                                                                                                                                                                                                                      
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00
+  Flashing sequence 3 / 3 onto BOOT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            64.0 MiB      00:00:00
+       Sending flash sequence 1 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  32% 20.6 MiB/s 26.0/79.0 MiB 00:00:02
+                                                                                                                                                                                                                                        
+  Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00
+    Flashing sequence 3 / 3 onto BOOT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            64.0 MiB      00:00:00
+Flashing sequence 1 / 3 onto RECOVERY ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  37% 21.7 MiB/s 30.0/79.0 MiB 00:00:02
+                                                                                                                                                                                                                                          
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00  
+  Flashing sequence 3 / 3 onto BOOT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            64.0 MiB      00:00:00  
+       Sending flash sequence 2 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  41% 22.0 MiB/s 33.0/79.0 MiB 00:00:02  
+                                                                                                                                                                                                                                          
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00  
+  Flashing sequence 3 / 3 onto BOOT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            64.0 MiB      00:00:00  
+       Sending flash sequence 2 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  45% 22.6 MiB/s 36.0/79.0 MiB 00:00:01  
+                                                                                                                                                                                                                                          
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00  
+  Flashing sequence 3 / 3 onto BOOT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            64.0 MiB      00:00:00  
+       Sending flash sequence 2 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  50% 23.3 MiB/s 40.0/79.0 MiB 00:00:01  
+                                                                                                                                                                                                                                          
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00  
+  Flashing sequence 3 / 3 onto BOOT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            64.0 MiB      00:00:00  
+       Sending flash sequence 2 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  54% 23.8 MiB/s 43.0/79.0 MiB 00:00:01  
+                                                                                                                                                                                                                                          
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00  
+  Flashing sequence 3 / 3 onto BOOT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            64.0 MiB      00:00:00  
+       Sending flash sequence 2 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  59% 24.4 MiB/s 47.0/79.0 MiB 00:00:01  
+                                                                                                                                                                                                                                          
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00  
+  Flashing sequence 3 / 3 onto BOOT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            64.0 MiB      00:00:00  
+       Sending flash sequence 2 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  64% 24.9 MiB/s 51.0/79.0 MiB 00:00:01  
+                                                                                                                                                                                                                                          
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00  
+  Flashing sequence 3 / 3 onto BOOT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            64.0 MiB      00:00:00  
+       Sending flash sequence 2 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  68% 25.3 MiB/s 54.0/79.0 MiB 00:00:00  
+                                                                                                                                                                                                                                          
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00  
+  Flashing sequence 3 / 3 onto BOOT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            64.0 MiB      00:00:00  
+       Sending flash sequence 2 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  73% 25.7 MiB/s 58.0/79.0 MiB 00:00:00  
+                                                                                                                                                                                                                                          
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00  
+  Flashing sequence 3 / 3 onto BOOT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            64.0 MiB      00:00:00  
+       Sending flash sequence 3 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  75% 25.6 MiB/s 60.0/79.0 MiB 00:00:00  
+                                                                                                                                                                                                                                          
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00  
+  Flashing sequence 3 / 3 onto BOOT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            64.0 MiB      00:00:00  
+       Sending flash sequence 3 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  81% 25.9 MiB/s 64.0/79.0 MiB 00:00:00  
+                                                                                                                                                                                                                                          
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00  
+  Flashing sequence 3 / 3 onto BOOT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            64.0 MiB      00:00:00  
+       Sending flash sequence 3 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  84% 26.1 MiB/s 67.0/79.0 MiB 00:00:00  
+                                                                                                                                                                                                                                          
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00  
+  Flashing sequence 3 / 3 onto BOOT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            64.0 MiB      00:00:00  
+       Sending flash sequence 3 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  89% 26.4 MiB/s 71.0/79.0 MiB 00:00:00  
+                                                                                                                                                                                                                                          
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00  
+  Flashing sequence 3 / 3 onto BOOT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            64.0 MiB      00:00:00  
+       Sending flash sequence 3 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  93% 26.7 MiB/s 74.0/79.0 MiB 00:00:00  
+                                                                                                                                                                                                                                          
+Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            8.1 KiB       00:00:00  
+  Flashing sequence 3 / 3 onto BOOT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%            64.0 MiB      00:00:00  
+       Sending flash sequence 3 / 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  98% 27.0 MiB/s 78.0/79.0 MiB 00:00:00  
+                                                                                                                                                                                                                                          
+  Flashing sequence 1 / 1 onto VBMETA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%  8.1 KiB  00:00:00               
+    Flashing sequence 3 / 3 onto BOOT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%  64.0 MiB 00:00:00               
+Flashing sequence 3 / 3 onto RECOVERY ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%  79.0 MiB 00:00:00               
+                                                                                                                     
+shell> 
+[DRIVER] Flashing completed cleanly!
+
+[DRIVER] Step 8: ending Odin session (clean shutdown)
+end
+Successfully ended an Odin session!
+shell> 
+[DRIVER] Step 9: disconnecting
+disconnect
+Successfully disconnected the device!
+shell> 
+[DRIVER] Step 10: exiting thor
+exit
+Goodbye!
+
+[DRIVER] ALL DONE SUCCESSFULLY

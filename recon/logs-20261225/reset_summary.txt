@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html><head><title>Dump Summary</title><script type="text/javascript">function showhide(tblid, btnid) {	if (document.getElementsByTagName) {		var tables = document.getElementsByTagName('table');		for (var i = 0; i < tables.length; i++) {			if (tables[i].id == tblid){				var trs = tables[i].getElementsByTagName('tr');				for (var j = 1; j < trs.length; j++) {					if(trs[j].style.display == 'none')						trs[j].style.display = '';					else						trs[j].style.display = 'none';				}			}		}	}	var btn = document.getElementById(btnid);	if (btn.innerText  == "+")		btn.innerText  = "-";	else		btn.innerText  = "+";}function hideall() {	if (document.getElementsByTagName) {		var tables = document.getElementsByTagName('table');		for (var i = 0; i < tables.length; i++) {				var trs = tables[i].getElementsByTagName('tr');				for (var j = 1; j < trs.length; j++) {					trs[j].style.display = 'none';				}				var btns = document.getElementsByClassName('expand-collapse');				for (var j = 0; j < btns.length; j++) {					btns[j].innerText = "+";				}		}	}}function modsymconv() {	var modsym_sec = document.querySelector('#module-symbols');   if (modsym_sec == null)		return;	var ids = ["RTB-entry","CPUContext","TaskList"];	var syms = modsym_sec.getAttribute('data-symnames').split(",");	for (var i = 0; i < ids.length; i++) {		var cur_sec = document.querySelector("#"+ids[i]);		if (cur_sec == null)			continue;		for (var s = 0; s < syms.length; s=s+2) {			if (syms[s] != "")				cur_sec.innerHTML = cur_sec.innerHTML.replaceAll("["+syms[s]+"]", syms[s+1]);		}	}}function dean_addEvent(a,b,c){if(a.addEventListener)a.addEventListener(b,c,!1);else{c.$$guid||(c.$$guid=dean_addEvent.guid++),a.events||(a.events={});var d=a.events[b];d||(d=a.events[b]={},a["on"+b]&&(d[0]=a["on"+b])),d[c.$$guid]=c,a["on"+b]=handleEvent}}function removeEvent(a,b,c){a.removeEventListener?a.removeEventListener(b,c,!1):a.events&&a.events[b]&&delete a.events[b][c.$$guid]}function handleEvent(a){var b=!0;a=a||fixEvent(((this.ownerDocument||this.document||this).parentWindow||window).event);var c=this.events[a.type];for(var d in c)this.$$handleEvent=c[d],this.$$handleEvent(a)===!1&&(b=!1);return b}function fixEvent(a){return a.preventDefault=fixEvent.preventDefault,a.stopPropagation=fixEvent.stopPropagation,a}var stIsIE=!1;if(sorttable={init:function(){modsymconv();arguments.callee.done||(arguments.callee.done=!0,_timer&&clearInterval(_timer),document.createElement&&document.getElementsByTagName&&(sorttable.DATE_RE=/^(\d\d?)[\/\.-](\d\d?)[\/\.-]((\d\d)?\d\d)$/,forEach(document.getElementsByTagName("table"),function(a){a.className.search(/\bsortable\b/)!=-1&&sorttable.makeSortable(a)})))},makeSortable:function(a){if(0==a.getElementsByTagName("thead").length&&(the=document.createElement("thead"),the.appendChild(a.rows[0]),a.insertBefore(the,a.firstChild)),null==a.tHead&&(a.tHead=a.getElementsByTagName("thead")[0]),1==a.tHead.rows.length){sortbottomrows=[];for(var b=0;b<a.rows.length;b++)a.rows[b].className.search(/\bsortbottom\b/)!=-1&&(sortbottomrows[sortbottomrows.length]=a.rows[b]);if(sortbottomrows){null==a.tFoot&&(tfo=document.createElement("tfoot"),a.appendChild(tfo));for(var b=0;b<sortbottomrows.length;b++)tfo.appendChild(sortbottomrows[b]);delete sortbottomrows}headrow=a.tHead.rows[0].cells;for(var b=0;b<headrow.length;b++)headrow[b].className.match(/\bsorttable_nosort\b/)||(mtch=headrow[b].className.match(/\bsorttable_([a-z0-9]+)\b/),mtch&&(override=mtch[1]),mtch&&"function"==typeof sorttable["sort_"+override]?headrow[b].sorttable_sortfunction=sorttable["sort_"+override]:headrow[b].sorttable_sortfunction=sorttable.guessType(a,b),headrow[b].sorttable_columnindex=b,headrow[b].sorttable_tbody=a.tBodies[0],dean_addEvent(headrow[b],"click",sorttable.innerSortFunction=function(a){if(this.className.search(/\bsorttable_sorted\b/)!=-1)return sorttable.reverse(this.sorttable_tbody),this.className=this.className.replace("sorttable_sorted","sorttable_sorted_reverse"),this.removeChild(document.getElementById("sorttable_sortfwdind")),sortrevind=document.createElement("span"),sortrevind.id="sorttable_sortrevind",sortrevind.innerHTML=stIsIE?'&nbsp<font face="webdings">5</font>':"&nbsp;&#x25B4;",void this.appendChild(sortrevind);if(this.className.search(/\bsorttable_sorted_reverse\b/)!=-1)return sorttable.reverse(this.sorttable_tbody),this.className=this.className.replace("sorttable_sorted_reverse","sorttable_sorted"),this.removeChild(document.getElementById("sorttable_sortrevind")),sortfwdind=document.createElement("span"),sortfwdind.id="sorttable_sortfwdind",sortfwdind.innerHTML=stIsIE?'&nbsp<font face="webdings">6</font>':"&nbsp;&#x25BE;",void this.appendChild(sortfwdind);theadrow=this.parentNode,forEach(theadrow.childNodes,function(a){1==a.nodeType&&(a.className=a.className.replace("sorttable_sorted_reverse",""),a.className=a.className.replace("sorttable_sorted",""))}),sortfwdind=document.getElementById("sorttable_sortfwdind"),sortfwdind&&sortfwdind.parentNode.removeChild(sortfwdind),sortrevind=document.getElementById("sorttable_sortrevind"),sortrevind&&sortrevind.parentNode.removeChild(sortrevind),this.className+=" sorttable_sorted",sortfwdind=document.createElement("span"),sortfwdind.id="sorttable_sortfwdind",sortfwdind.innerHTML=stIsIE?'&nbsp<font face="webdings">6</font>':"&nbsp;&#x25BE;",this.appendChild(sortfwdind),row_array=[],col=this.sorttable_columnindex,rows=this.sorttable_tbody.rows;for(var b=0;b<rows.length;b++)row_array[row_array.length]=[sorttable.getInnerText(rows[b].cells[col]),rows[b]];row_array.sort(this.sorttable_sortfunction),tb=this.sorttable_tbody;for(var b=0;b<row_array.length;b++)tb.appendChild(row_array[b][1]);delete row_array}))}},guessType:function(a,b){sortfn=sorttable.sort_alpha;for(var c=0;c<a.tBodies[0].rows.length;c++)if(text=sorttable.getInnerText(a.tBodies[0].rows[c].cells[b]),""!=text){if(text.match(/^-?[???$??]?[\d,.]+%?$/))return sorttable.sort_numeric;if(possdate=text.match(sorttable.DATE_RE),possdate){if(first=parseInt(possdate[1]),second=parseInt(possdate[2]),first>12)return sorttable.sort_ddmm;if(second>12)return sorttable.sort_mmdd;sortfn=sorttable.sort_ddmm}}return sortfn},getInnerText:function(a){if(!a)return"";if(hasInputs="function"==typeof a.getElementsByTagName&&a.getElementsByTagName("input").length,null!=a.getAttribute("sorttable_customkey"))return a.getAttribute("sorttable_customkey");if("undefined"!=typeof a.textContent&&!hasInputs)return a.textContent.replace(/^\s+|\s+$/g,"");if("undefined"!=typeof a.innerText&&!hasInputs)return a.innerText.replace(/^\s+|\s+$/g,"");if("undefined"!=typeof a.text&&!hasInputs)return a.text.replace(/^\s+|\s+$/g,"");switch(a.nodeType){case 3:if("input"==a.nodeName.toLowerCase())return a.value.replace(/^\s+|\s+$/g,"");case 4:return a.nodeValue.replace(/^\s+|\s+$/g,"");case 1:case 11:for(var b="",c=0;c<a.childNodes.length;c++)b+=sorttable.getInnerText(a.childNodes[c]);return b.replace(/^\s+|\s+$/g,"");default:return""}},reverse:function(a){newrows=[];for(var b=0;b<a.rows.length;b++)newrows[newrows.length]=a.rows[b];for(var b=newrows.length-1;b>=0;b--)a.appendChild(newrows[b]);delete newrows},sort_numeric:function(a,b){return aa=parseFloat(a[0].replace(/[^0-9.-]/g,"")),isNaN(aa)&&(aa=0),bb=parseFloat(b[0].replace(/[^0-9.-]/g,"")),isNaN(bb)&&(bb=0),aa-bb},sort_alpha:function(a,b){return a[0]==b[0]?0:a[0]<b[0]?-1:1},sort_ddmm:function(a,b){return mtch=a[0].match(sorttable.DATE_RE),y=mtch[3],m=mtch[2],d=mtch[1],1==m.length&&(m="0"+m),1==d.length&&(d="0"+d),dt1=y+m+d,mtch=b[0].match(sorttable.DATE_RE),y=mtch[3],m=mtch[2],d=mtch[1],1==m.length&&(m="0"+m),1==d.length&&(d="0"+d),dt2=y+m+d,dt1==dt2?0:dt1<dt2?-1:1},sort_mmdd:function(a,b){return mtch=a[0].match(sorttable.DATE_RE),y=mtch[3],d=mtch[2],m=mtch[1],1==m.length&&(m="0"+m),1==d.length&&(d="0"+d),dt1=y+m+d,mtch=b[0].match(sorttable.DATE_RE),y=mtch[3],d=mtch[2],m=mtch[1],1==m.length&&(m="0"+m),1==d.length&&(d="0"+d),dt2=y+m+d,dt1==dt2?0:dt1<dt2?-1:1},shaker_sort:function(a,b){for(var c=0,d=a.length-1,e=!0;e;){e=!1;for(var f=c;f<d;++f)if(b(a[f],a[f+1])>0){var g=a[f];a[f]=a[f+1],a[f+1]=g,e=!0}if(d--,!e)break;for(var f=d;f>c;--f)if(b(a[f],a[f-1])<0){var g=a[f];a[f]=a[f-1],a[f-1]=g,e=!0}c++}}},document.addEventListener&&document.addEventListener("DOMContentLoaded",sorttable.init,!1),/WebKit/i.test(navigator.userAgent))var _timer=setInterval(function(){/loaded|complete/.test(document.readyState)&&sorttable.init()},10);window.onload=sorttable.init,dean_addEvent.guid=1,fixEvent.preventDefault=function(){this.returnValue=!1},fixEvent.stopPropagation=function(){this.cancelBubble=!0},Array.forEach||(Array.forEach=function(a,b,c){for(var d=0;d<a.length;d++)b.call(c,a[d],d,a)}),Function.prototype.forEach=function(a,b,c){for(var d in a)"undefined"==typeof this.prototype[d]&&b.call(c,a[d],d,a)},String.forEach=function(a,b,c){Array.forEach(a.split(""),function(d,e){b.call(c,d,e,a)})};var forEach=function(a,b,c){if(a){var d=Object;if(a instanceof Function)d=Function;else{if(a.forEach instanceof Function)return void a.forEach(b,c);"string"==typeof a?d=String:"number"==typeof a.length&&(d=Array)}d.forEach(a,b,c)}};</script><style type="text/css">body {FONT-FAMILY: helvetica,sans-serif;FONT-SIZE: 12px; MARGIN: 0px; COLOR: #000000;}td {FONT-FAMILY: helvetica,sans-serif;FONT-SIZE: 12px; MARGIN: 0px; COLOR: #000000;}button {FONT-FAMILY: consolas,courier,monospace;FONT-SIZE: 10px; MARGIN: 0px; COLOR: #000000;}a {TEXT-DECORATION: none;}table.simple {border-collapse: collapse;}table.simple th {border: 1px solid #eeeeee;background-color: #eeeeee;font-size:12px}table.simple td, tr {border: 1px solid #eeeeee;}table.simple td, th, tr {padding:8px;}table.sortable {border-collapse: collapse;}table.sortable th {border: 1px solid #d0d0d0;background-color: #dddddd;font-size:12px}table.sortable td, tr {border: 1px solid #eeeeee;}table.sortable td, th, tr {padding:8px;}table.sortable tr:nth-child(even) {background:#f4f4f4}.btn_blue {background: #3498db;background-image: -webkit-linear-gradient(top, #3498db, #2980b9);background-image: -moz-linear-gradient(top, #3498db, #2980b9);background-image: -ms-linear-gradient(top, #3498db, #2980b9);background-image: -o-linear-gradient(top, #3498db, #2980b9);background-image: linear-gradient(to bottom, #3498db, #2980b9);-webkit-border-radius: 32;-moz-border-radius: 32;border-radius: 32px;font-family: Arial;color: #ffffff;font-size: 14px;padding: 10px 20px 10px 20px;text-decoration: none;border: solid #1f628d 0px;cursor: pointer;}.btn_blue:hover {background: #3cb0fd;background-image: -webkit-linear-gradient(top, #3cb0fd, #3498db);background-image: -moz-linear-gradient(top, #3cb0fd, #3498db);background-image: -ms-linear-gradient(top, #3cb0fd, #3498db);background-image: -o-linear-gradient(top, #3cb0fd, #3498db);background-image: linear-gradient(to bottom, #3cb0fd, #3498db);text-decoration: none;}</style></head><body onload="setFileName();hideall();showhide('tblGeneral','btnGeneral');"><br><div align='center' style='font-family:helvetica,sans-serif;font-weight:bold;font-size:30px'>Dump Summary</div><br> Subsystem Info Not Found!<br>
+<table width='1500' border='0' align='center' cellpadding='4' cellspacing='0' id='tblGeneral' name='tblGeneral'><tr bgcolor='#EEEEEE'><td height='40'><button class='expand-collapse' id='btnGeneral' onclick="showhide('tblGeneral', 'btnGeneral')">-</button><strong>  General</strong></td></tr><tr><td>
+<b>PRODUCT NAME</b> = BEYOND1QLTE_CHN_HK<br><b>BUILD VERSION</b> = G9730ZHU8HXE1<br><b>SOC_HW_REVISION</b> = v2.2<br><b>JTAG_ID</b> = 0x300a50e1<br><b>OEM_ID</b> = 0x00200000<br><b>SYSTEM_REV</b> = 0x11<br><b>QB link : <a href="https://android.qb.sec.samsung.net/build/80517326"target=_blank>https://android.qb.sec.samsung.net/build/80517326</a></b><br><br><b>TZ VER: QC_IMAGE_VERSION_STRING=TZ.XF.5.2.1.C1-209461-2IMAGE_VARIANT_STRING=YAQAANAAAOEM_IMAGE_VERSION_STRING=CRM</b><br><br><b>REBOOT MODE</b> = 0x9c706148<br><details><summary><b>POWER ON REASON</b> = 0x80000240000200c1</summary><br> Off Reason        : POFF_SEQ <br> POff Reason       : PS_HOLD <br> On Reason         : WARM_SEQ <br> Warm Reset Reason : PS_HOLD <br> POn reason        : HARD_RESET[X] CABLE KEYPAD <br> GCC_RESET_STATUS [2nd pass(XBL:0x146bf028)] ::0x00000003 = SECURE_WATCHDOG | PMIC_RESIN | <br></details><br><b>UPLOAD CAUSE = 0x7cebbdbf = <font color=red>TZBSP_ERR_FATAL_XPU_VIOLATION</font>                                                </b></td></tr></table><br>
+<table width='1500' border='0' align='center' cellpadding='4' cellspacing='0' id='tblDDR status' name='tblDDR status'><tr bgcolor='#EEEEEE'><td height='40'><button class='expand-collapse' id='btnDDR status' onclick="showhide('tblDDR status', 'btnDDR status')">-</button><strong>  DDR status</strong></td></tr><tr><td>
+<b>DDR vendor</b> = Samsung<br>
+<b>DDR Revision ID</b> = 6<br>
+<b>DSF version</b> = 101.0.0<br>
+<b>DDR Size</b> = 8GB<br>
+<h3>DDR freq</h3>
+<textarea cols=50 rows=8>4.411102:    1355
+4.411637:    2092
+4.417574:    2092
+</textarea><h3>DDR EYE(0):</h3>
+<table class="simple"><tr><td></td><td colSpan=2 align=center>wr_width</td><td colSpan=2 align=center>wr_height</td><td colSpan=2 align=center>wr_best_vref</td><td colSpan=2 align=center>wr_top(w)</td><td colSpan=2 align=center>wr_bot(w)</td><td colSpan=2 align=center>rd_width</td><td colSpan=2 align=center>rd_height</td><td colSpan=2 align=center>rd_best_vref</td><td colSpan=2 align=center>dqs_dcc_adj</td><td colSpan=2 align=center>dq_dcc_abs</td></tr><tr><th></th><th>CS0</th><th>CS1</th><th>CS0</th><th>CS1</th><th>CS0</th><th>CS1</th><th>CS0</th><th>CS1</th><th>CS0</th><th>CS1</th><th>CS0</th><th>CS1</th><th>CS0</th><th>CS1</th><th>CS0</th><th>CS1</th><th>CS0</th><th>CS1</th><th>CS0</th><th>CS1</th></tr><tr><th>CH0</ht><td>20 / 21</td><td>20 / 21</td><td align=center>68</td><td align=center>72</td><td align=center>36</td><td align=center>36</td><td >19 / 18</td><td >19 / 20</td><td>18 / 17</td><td>18 / 19</td><td>21 / 22</td><td>19 / 22</td><td align=center>10</td><td align=center>10</td><td>7 / 7</td><td>7 / 7</td><td align=center>3</td><td align=center>2</td><td>1 / 2</td><td>1 / 1</td></tr><tr><th>CH1</ht><td>20 / 21</td><td>20 / 21</td><td align=center>65</td><td align=center>72</td><td align=center>39</td><td align=center>34</td><td >17 / 18</td><td >18 / 19</td><td>17 / 20</td><td>18 / 19</td><td>19 / 22</td><td>20 / 22</td><td align=center>10</td><td align=center>10</td><td>7 / 7</td><td>7 / 7</td><td align=center>3</td><td align=center>2</td><td>5 / 4</td><td>0 / 2</td></tr><tr><th>CH2</ht><td>19 / 19</td><td>20 / 21</td><td align=center>64</td><td align=center>70</td><td align=center>30</td><td align=center>36</td><td >18 / 17</td><td >18 / 18</td><td>15 / 17</td><td>18 / 21</td><td>18 / 23</td><td>18 / 22</td><td align=center>9</td><td align=center>9</td><td>7 / 7</td><td>7 / 7</td><td align=center>2</td><td align=center>1</td><td>3 / 1</td><td>2 / 1</td></tr><tr><th>CH3</ht><td>19 / 20</td><td>19 / 20</td><td align=center>67</td><td align=center>66</td><td align=center>35</td><td align=center>37</td><td >17 / 21</td><td >17 / 20</td><td>17 / 18</td><td>17 / 17</td><td>18 / 22</td><td>18 / 20</td><td align=center>11</td><td align=center>11</td><td>8 / 8</td><td>8 / 8</td><td align=center>2</td><td align=center>4</td><td>6 / 3</td><td>1 / 2</td></tr></table><h3>DDR register</h3>
+DDR register info is not available.
+<h3>DDR stats</h3>
+<table class="simple"><tr><td></td><th>Restore</th><th>Collapse</th></tr><tr><th>begin</ht><td>0.000000</td><td>0.000000</td></tr><tr><th>max time</ht><td>0.000000</td><td>0.000000</td></tr><tr><th>count</ht><td>0</td><td>0</td></tr></table></td></tr></table><br>
+<table width='1500' border='0' align='center' cellpadding='4' cellspacing='0' id='tblAOP' name='tblAOP'><tr bgcolor='#EEEEEE'><td height='40'><button class='expand-collapse' id='btnAOP' onclick="showhide('tblAOP', 'btnAOP')">-</button><strong>  AOP</strong></td></tr><tr><td>
+State : <font color=red>Dumps are not valid</font>
+ <br><br>
+<h3>VERSION</h3>
+qc version : QC_IMAGE_VERSION_STRING=AOP.HO.1.1-00212<br>
+oem version : OEM_IMAGE_VERSION_STRING=21DK7902<br><br>
+<h3>SUMMARY</h3>
+<div style='white-space:pre-wrap'></div>
+<h3>COREDUMP</h3>
+<div style='white-space:pre-wrap'>cookie : 0xbaff1ed
+dumped_at : 0x0
+SP_main : 0x0
+SP_process : 0x0
+LR : 0x0 ((null))
+PC : 0x0 ((null))
+</div>
+<h3>SLEEP STATS</h3>
+<table class="simple">
+<tr>
+<th>aosd</th>
+<th>cxsd</th>
+<th>ddr </th>
+</tr>
+<tr align='left'>
+<td style='white-space:pre-wrap'>count = 0
+last_entered = 0
+last_exited = 0
+total_duration = 0
+</td>
+<td style='white-space:pre-wrap'>count = 0
+last_entered = 0
+last_exited = 0
+total_duration = 0
+</td>
+<td style='white-space:pre-wrap'>count = 0
+last_entered = 0
+last_exited = 0
+total_duration = 0
+</td>
+</tr>
+</table>
+<h3>CALL STACK & MSGRAM</h3>
+<table>
+<tr align='center'>
+<th>CALL STACK</th>
+<th>DDR_LOG_DATA</th>
+<th>AOP_LOG_DATA</th>
+<th>LOG_COUNTS</th>
+</tr>
+<tr>
+<td style='white-space:pre-wrap'><div style='overflow:auto; resize:both; width:340px; height:400px; padding:10px; background-color:black; color:white; font-family:consolas;'>&lt;0x00000000&gt; (null)
+&lt;0x00000000&gt; (null)
+Out-Of Stack Bound
+</div></td>
+<td style='white-space:pre-wrap'><div style='overflow:auto; resize:both; width:340px; height:400px; padding:10px; background-color:black; color:white; font-family:consolas;'>0x0091be5d: 0.497471: SMEM_RET 0x660074d0
+0x0091c862: 0.497605: SMEM_RET 0x660076d8
+0x0091d08b: 0.497713: SMEM_TBL 0x01010505
+0x0091d18f: 0.497727: SMEM_RET 0x66007899
+0x0091ddf9: 0.497892: VotesOut 0x30060405
+0x0091fe10: 0.498320: PMIC CB  0x000601ff
+0x009207c8: 0.498450: DDR ISR  0x60000100
+0x0092084a: 0.498457: MainLoop 0x00000800
+0x009209a3: 0.498475: DDR ISR  0x46000010
+0x00920a03: 0.498480: MainLoop 0x00000010
+0x00920a51: 0.498484: Unblk MC 0x09090900
+0x00920aef: 0.498492: UnblkSHB 0x05050500
+0x011ff807: 0.982933: DDR ISR  0x46000010
+0x011ff866: 0.982938: MainLoop 0x00000010
+0x011ff8aa: 0.982942: UnblkSHB 0x05020200
+0x0156c125: 1.169935: DDR ISR  0x46000010
+0x0156c185: 1.169940: MainLoop 0x00000010
+0x0156c1ca: 1.169943: UnblkSHB 0x05030300
+0x050c4ef5: 4.411079: DDR ISR  0x46000010
+0x050c4f55: 4.411084: MainLoop 0x00000010
+0x050c5088: 4.411100: Procssed 0x0a070002
+0x050c5117: 4.411107: Int Step 0x020a0c00
+0x050c5a14: 4.411227: VotesOut 0x33674757
+0x050c5e27: 4.411282: FreqStrt 0x0c070a00
+0x050c5f1a: 4.411294: MainLoop 0x00000800
+0x050c7504: 4.411586: DDR ISR  0x60000100
+0x050c7564: 4.411591: MainLoop 0x00000100
+0x050c771b: 4.411614: FreqDone 0x0c0725da
+0x050c77d8: 4.411624: Unblk MC 0x0c0c0c00
+0x050e3476: 4.417552: DDR ISR  0x46000010
+0x050e34d6: 4.417557: MainLoop 0x00000010
+0x050e3522: 4.417561: UnblkSHB 0x07070700
+</div></td>
+<td style='white-space:pre-wrap'><div style='overflow:auto; resize:both; width:340px; height:400px; padding:10px; background-color:black; color:white; font-family:consolas;'>0x04fea867: 4.364485: SIGNALS  0x00000020
+0x04fea8e6: 4.364491: TEST_CMD 0x05000002
+0x04feaab3: 4.364515:   ISR    0x5e000010
+0x04feadca: 4.364557: IDLE_CHK 0x00000005
+0x04feae21: 4.364561: SIGNALS  0x00000010
+0x04feaea0: 4.364568: DBG_UNLK 0x04000202
+0x04feb276: 4.364619: SIGNALS  0x00000020
+0x04feb2f5: 4.364626: TEST_CMD 0x05000002
+0x04feb4d2: 4.364650:   ISR    0x5d000008
+0x04feb77e: 4.364686: SIGNALS  0x00000008
+0x04feb7fb: 4.364693: DBG_LOCK 0x03000002
+0x04feb882: 4.364700: IDLE_CHK 0x00000004
+0x04feba45: 4.364723: SIGNALS  0x00000020
+0x04febac4: 4.364730: TEST_CMD 0x05000002
+0x04febc92: 4.364754:   ISR    0x5e000010
+0x04febfa7: 4.364795: IDLE_CHK 0x00000005
+0x04febfff: 4.364799: SIGNALS  0x00000010
+0x04fec07e: 4.364806: DBG_UNLK 0x04000202
+0x04fec442: 4.364856: SIGNALS  0x00000020
+0x04fec4c1: 4.364863: TEST_CMD 0x05000002
+0x04fec69e: 4.364888:   ISR    0x5d000008
+0x04fec94c: 4.364923: SIGNALS  0x00000008
+0x04fec9c9: 4.364930: DBG_LOCK 0x03000002
+0x04feca50: 4.364937: IDLE_CHK 0x00000004
+0x04fecc14: 4.364961: SIGNALS  0x00000020
+0x04fecc94: 4.364967: TEST_CMD 0x05000002
+0x04fece61: 4.364991:   ISR    0x5e000010
+0x04fed177: 4.365032: IDLE_CHK 0x00000005
+0x04fed1cf: 4.365037: SIGNALS  0x00000010
+0x04fed24d: 4.365044: DBG_UNLK 0x04000202
+0x04fed5c3: 4.365090: SIGNALS  0x00000020
+0x04fed643: 4.365096: TEST_CMD 0x05000002
+0x04fed81f: 4.365121:   ISR    0x5d000008
+0x04fedace: 4.365157: SIGNALS  0x00000008
+0x04fedb4b: 4.365163: DBG_LOCK 0x03000002
+0x04fedbd2: 4.365170: IDLE_CHK 0x00000004
+0x04fedd9a: 4.365194: SIGNALS  0x00000020
+0x04fede19: 4.365201: TEST_CMD 0x05000002
+0x04fedfe7: 4.365225:   ISR    0x5e000010
+0x04fee2fd: 4.365266: IDLE_CHK 0x00000005
+0x04fee355: 4.365271: SIGNALS  0x00000010
+0x04fee3d4: 4.365277: DBG_UNLK 0x04000202
+0x04fee74c: 4.365323: SIGNALS  0x00000020
+0x04fee7cc: 4.365330: TEST_CMD 0x05000002
+0x04fee9a8: 4.365355:   ISR    0x5d000008
+0x04feec54: 4.365391: SIGNALS  0x00000008
+0x04feecd1: 4.365397: DBG_LOCK 0x03000002
+0x04feed58: 4.365404: IDLE_CHK 0x00000004
+0x050c5ab2: 4.411235:   ISR    0x44000100
+0x050c5fa6: 4.411301: SIGNALS  0x00000100
+0x050c602a: 4.411308: BCM_CHNG 0x08000002
+0x050c6137: 4.411322: IDLE_CHK 0x00000004
+0x050c79dc: 4.411651:   ISR    0x44000100
+0x050c7aed: 4.411665: SIGNALS  0x00000100
+0x050c7b72: 4.411672: BCM_CHNG 0x08000002
+0x050c7c80: 4.411686: IDLE_CHK 0x00000004
+0x050e3724: 4.417588:   ISR    0x44000100
+0x050e3836: 4.417602: SIGNALS  0x00000100
+0x050e38bb: 4.417609: BCM_CHNG 0x08000002
+0x050e39e7: 4.417625: IDLE_CHK 0x00000004
+</div></td>
+<td style='white-space:pre-wrap'><div style='overflow:auto; resize:both; width:340px; height:400px; padding:10px; background-color:black; color:white; font-family:consolas;'>* BCM_WORKAROUND = 0
+* CX_COLLAPSE_LOCK = 0
+* CX_COLLAPSE_UNLOCK = 0
+* DBG_SIG_LOCK = 23
+* DBG_SIG_UNLOCK = 22
+* QMP_MSG_AVAILABLE = 44
+* LOG_ABORT_ISR = 0
+* CRASH_DUMP_NEEDED = 0
+* BCM_CHANGE_DONE = 6
+* PDC_WA = 0
+* SYSPWRRQ_ASSERT = 0
+* SYSPWRRQ_DEASSERT = 0
+* SYSTEM_IDLE = 0
+</div></td>
+</tr>
+</table>
+<h3>ULOGS</h3>
+<table>
+<tr align='center'>
+<th>DDR ULog</th>
+<th>DDR ULog - Readable Format</th>
+</tr>
+<tr>
+<td style='white-space:pre-wrap'><div style='overflow:auto; resize:both; width:650px; height:500px; padding:10px; background-color:black; color:white; font-family:consolas;'>0x91bf76: 0.497486: <font color=yellow>ddr_SMEM_TABLE_RETURNS</font> 0x1 0x1 0x0 0x0<br>0x91c8c3: 0.497610: <font color=yellow>ddr_SMEM_TABLE_RETURNS</font> 0x1 0x1 0x0 0x0<br>0x91d0ec: 0.497718: <font color=yellow>ddr_SMEM_BADRETVAL</font> 0x1 0x1 0x5 0x5<br>0x91d1f1: 0.497732: <font color=yellow>ddr_SMEM_TABLE_RETURNS</font> 0x1 0x1 0x0 0x0<br>0x920a94: 0.498487: <font color=yellow>ddr_UNBLOCK_BCM_MC</font> 0x9 0x9 0x9 0x0<br>0x920b32: 0.498495: <font color=yellow>ddr_UNBLOCK_BCM_SHUB</font> 0x5 0x5 0x5 0x0<br>0x11ff8ec: 0.982945: <font color=yellow>ddr_UNBLOCK_BCM_SHUB</font> 0x5 0x2 0x2 0x0<br>0x156c20d: 1.169947: <font color=yellow>ddr_UNBLOCK_BCM_SHUB</font> 0x5 0x3 0x3 0x0<br>0x50c5e6b: 4.411285: <font color=yellow>ddr_Starting_Frequency_Seq</font> 0xc 0x7 0x10a 0x0<br>0x50c775e: 4.411618: <font color=yellow>ddr_Frequency_Seq_complete</font> 0xc 0x7 0x0 0x0<br>0x50c781c: 4.411628: <font color=yellow>ddr_UNBLOCK_BCM_MC</font> 0xc 0xc 0xc 0x0<br>0x50e3564: 4.417565: <font color=yellow>ddr_UNBLOCK_BCM_SHUB</font> 0x7 0x7 0x7 0x0<br></div></td>
+<td style='white-space:pre-wrap'><div style='overflow:auto; resize:both; width:750px; height:500px; padding:10px; background-color:black; color:white; font-family:consolas;'>0.497486: smem_table returns (version: major: 1, minor: 1)<br>0.497610: smem_table returns (version: major: 1, minor: 1)<br>0.497718: bad retval from get_ddr_smem_struct Major:1 Minor:1 ID:5 Size:5<br>0.497732: smem_table returns (version: major: 1, minor: 1)<br>0.498487: unblock_bcm_mc          (current_mc_cp: 9), (ddr_bcm_mc_level: 9), (ddr_reg_mc_level: 9)<br>0.498495: unblock_bcm_shub        (current_shub_cp: 5), (ddr_bcm_mc_level: 5), (ddr_reg_mc_level: 5)<br>0.982945: unblock_bcm_shub        (current_shub_cp: 5), (ddr_bcm_mc_level: 2), (ddr_reg_mc_level: 2)<br>1.169947: unblock_bcm_shub        (current_shub_cp: 5), (ddr_bcm_mc_level: 3), (ddr_reg_mc_level: 3)<br>4.411285: starting fequency seq (next_mc: 12) (next_shub: 7) (start_addr: 0x10a)<br>4.411618: frequency seq complete (curr_mc: 12) (curr_shub: 7)<br>4.411628: unblock_bcm_mc          (current_mc_cp: 12), (ddr_bcm_mc_level: 12), (ddr_reg_mc_level: 12)<br>4.417565: unblock_bcm_shub        (current_shub_cp: 7), (ddr_bcm_mc_level: 7), (ddr_reg_mc_level: 7)<br></div></td>
+</tr>
+<tr align='center'>
+<th>AOP ULog</th>
+<th>AOP ULog - Readable Format</th>
+</tr>
+<tr>
+<td style='white-space:pre-wrap'><div style='overflow:auto; resize:both; width:650px; height:500px; padding:10px; background-color:black; color:white; font-family:consolas;'></div></td>
+<td style='white-space:pre-wrap'><div style='overflow:auto; resize:both; width:750px; height:500px; padding:10px; background-color:black; color:white; font-family:consolas;'></div></td>
+</tr>
+</table>
+</td></tr></table><br>
+<table width='1500' border='0' align='center' cellpadding='4' cellspacing='0' id='tblTrustZone' name='tblTrustZone'><tr bgcolor='#EEEEEE'><td height='40'><button class='expand-collapse' id='btnTrustZone' onclick="showhide('tblTrustZone', 'btnTrustZone')">-</button><strong>  TrustZone</strong></td></tr><tr><td>
+<br><h3><b><font color=blue>OEM Reset Reason List</font></b></h3><table class="simple"><b> * OEM_RESET_REASON</b> :: 0x00000009,<font color=red>TZBSP_ERR_FATAL_XPU_VIOLATION</font><br><br><h3><b><font color=blue>SDI Execute Status</font></b></h3><table class="simple"><b> * SYSTEM_DEBUG_MARKER</b> [1st pass(SDI:0x146BFB14)] :: 0x000005d1 = 
+<br><b> * GCC_RESET_STATUS_SDI</b> [1st pass(SDI:0x146BF764)] :: 0x00000000 = <br><b> * GCC_RESET_STATUS_XBL</b> [2nd pass(XBL:0x146BF028)] :: 0x00000003 = SECURE_WATCHDOG | PMIC_RESIN | <br><b> * AOSS_CC_RESET_DEBUG_EN</b> [2nd pass]0x0C2F0000)] :: 0x00000806 = 
+<br><b> * AOSS_CC_RESET_FSM_CTL</b> [2nd pass(0x0C2F0004)] :: 0x0000001d = FIRST PASS TMR EN 
+<br><b> * AOSS_CC_RESET_STATUS</b> [2nd pass]0x0C2F0020)] :: 0x00000000 = 
+<br><b> * AOSS_CC_RESET_FSM_STATUS</b> [2nd pass(0x0C2F0024)] :: 0x00000001 = 
+<br><b> * SDI DDR COOKIE </b> [1st pass (0x146bf634)] :: 0x4581a680 = 
+<br><b> * SDI DDR COOKIE </b> [2nd pass (0x146bf638)] :: 0xdeadd00d = 
+<br><b> * SDI DDR COOKIE </b> [3rd pass (0x146bf63c)] :: 0x0500a0ba = 
+<br><b> * DCC LL5 </b>:: 0x00000000,<b> LL0 </b>:: 0x00000000<br><b> * PIMEM_STATUS_TZ </b> :: 0x00000000(ESR), 0x00000000(EAR0), 0x00000000(CTL), 0x00000000(ADV_CTL)<br><b> * PIMEM_STATUS_SDI </b> :: 0xdeaddead(ESR), 0xdeaddead(EAR0), 0xdeaddead(CTL), 0xdeaddead(ADV_CTL)<br><br><h3>Error Info</h3>
+<table class="simple"><tr><td></td><th>EL</th><th>ESR</th><th>FAR</th><th>LastWakeupTime</th><th>EL1_EXCPT_TIME</th><th>EL3_EXCPT_TIME</th></tr><tr><th>CPU0</th><td>0x00000000</td><td>0x00000000</td><td>0x0000000000000000</td><td>0.000000000</td><td>0.000000000</td><td>0.000000000</td></tr><tr><th>CPU1</th><td>0x00000000</td><td>0x00000000</td><td>0x0000000000000000</td><td>0.000000000</td><td>0.000000000</td><td>0.000000000</td></tr><tr><th>CPU2</th><td>0x00000000</td><td>0x00000000</td><td>0x0000000000000000</td><td>0.000000000</td><td>0.000000000</td><td>0.000000000</td></tr><tr><th>CPU3</th><td>0x00000000</td><td>0x00000000</td><td>0x0000000000000000</td><td>0.000000000</td><td>0.000000000</td><td>0.000000000</td></tr><tr><th>CPU4</th><td>0x00000000</td><td>0x00000000</td><td>0x0000000000000000</td><td>0.000000000</td><td>0.000000000</td><td>0.000000000</td></tr><tr><th>CPU5</th><td>0x00000000</td><td>0x00000000</td><td>0x0000000000000000</td><td>0.000000000</td><td>0.000000000</td><td>0.000000000</td></tr><tr><th>CPU6</th><td>0x00000000</td><td>0x00000000</td><td>0x0000000000000000</td><td>0.000000000</td><td>0.000000000</td><td>0.000000000</td></tr><tr><th>CPU7</th><td>0x00000000</td><td>0x00000000</td><td>0x0000000000000000</td><td>0.000000000</td><td>0.000000000</td><td>0.000000000</td></tr></table><br></tr></table></td></tr></table><br>
+<table width='1500' border='0' align='center' cellpadding='4' cellspacing='0' id='tblHypervisor' name='tblHypervisor'><tr bgcolor='#EEEEEE'><td height='40'><button class='expand-collapse' id='btnHypervisor' onclick="showhide('tblHypervisor', 'btnHypervisor')">-</button><strong>  Hypervisor</strong></td></tr><tr><td>
+s2_fault_counter = 0<br><br><table class="simple"><tr><th>CPU0</th><th>CPU1</th><th>CPU2</th><th>CPU3</th><th>CPU4</th><th>CPU5</th><th>CPU6</th><th>CPU7</th></tr><tr><td>warm_entry_cnt = 110<br>warm_exit_cnt = 111<br></td><td>warm_entry_cnt = 9<br>warm_exit_cnt = 9<br></td><td>warm_entry_cnt = 13<br>warm_exit_cnt = 13<br></td><td>warm_entry_cnt = 10<br>warm_exit_cnt = 10<br></td><td>warm_entry_cnt = 3<br>warm_exit_cnt = 3<br></td><td>warm_entry_cnt = 11<br>warm_exit_cnt = 11<br></td><td>warm_entry_cnt = 5<br>warm_exit_cnt = 5<br></td><td>warm_entry_cnt = 7<br>warm_exit_cnt = 7<br></td></tr></table>
+<h3>Hypervisor log</h3>
+<div style='overflow:scroll; resize:both;width:1120px; height:600px; padding:10px; border:1px solid grey; background-color:#272822;color:#c48e14; white-space:pre-wrap; font-family:consolas;'>HYP Timestamp Log Init: 722565
+
+
+HYP Version Info: QC_IMAGE_VERSION_STRING=TZ.XF.5.2.1.C1-00013
+
+
+HYP Version Info: IMAGE_VARIANT_STRING=YAQAANAAA
+
+
+OEM Version Info: OEM_IMAGE_VERSION_STRING=CRM
+
+
+(0)
+
+
+hyp_devcfg_init: Could not find oem property
+
+
+hyp_devcfg_init: Could not find property
+
+
+hyp_devcfg_init: Could not find property
+
+
+hyp_devcfg_init: Could not find property
+
+
+hyp_devcfg_init: Could not find property
+
+
+hyp_global_consts_init: psci version:00010001
+
+
+SMMU Info: VMID 4 not support
+
+
+SMMU Info: VMID 4 not support
+
+
+Mapped SMEM as non-cached to EL2
+
+
+Mapped region <0> as non-cached to EL2
+
+
+Mapped region <1> as non-cached to EL2
+
+
+SMMU Virt SMR: Invalid SID=0x800002e0 for Dev ID=0
+
+
+SMMU Virt SMR: Invalid SID=0x80000000 for Dev ID=0
+
+
+Is TZ APP region mapped to HLOS VM = 1
+
+
+Is TZ APP region mapped to HYP VM = 0
+
+
+first psci cpuon time: 4075065
+
+
+SMMU Virt: Invalid S2CRn value=0x00020000 for Dev ID=1
+
+
+SMMU Virt: Invalid S2CRn value=0x00020000 for Dev ID=1
+
+
+SMMU Virt: Invalid S2CRn value=0x00020000 for Dev ID=1
+
+
+SMMU Virt: Invalid S2CRn value=0x00020000 for Dev ID=1
+
+
+SMMU Virt: Invalid S2CRn value=0x00020000 for Dev ID=1
+
+
+SMMU Virt: Invalid S2CRn value=0x00020000 for Dev ID=1
+
+
+SMMU Virt SMR: Invalid SID=0x86410502 for Dev ID=0
+
+
+SMMU Virt SMR: Invalid SID=0x80110508 for Dev ID=0
+
+
+SMMU Virt SMR: Invalid SID=0x86410502 for Dev ID=0
+
+
+SMMU Virt SMR: Invalid SID=0x80110508 for Dev ID=0
+
+
+first suspend time: 4383291
+
+ </div></td></tr></table><br>
+<table width='1500' border='0' align='center' cellpadding='4' cellspacing='0' id='tblDCC status' name='tblDCC status'><tr bgcolor='#EEEEEE'><td height='40'><button class='expand-collapse' id='btnDCC status' onclick="showhide('tblDCC status', 'btnDCC status')">-</button><strong>  DCC status</strong></td></tr><tr><td>
+</td></tr></table><br>
+<br><center><font color=#aaaaaa>Best viewed in Google Chrome browser.</font></center><br></body></html>

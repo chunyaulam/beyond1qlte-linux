@@ -1,0 +1,370 @@
+=== /dev/block/by-name ===
+total 0
+drwxr-xr-x 2 root root 1400 2018-11-10 07:35 .
+drwxr-xr-x 5 root root 2260 2018-11-10 07:35 ..
+lrwxrwxrwx 1 root root   15 2018-11-10 07:35 abl -> /dev/block/sdd6
+lrwxrwxrwx 1 root root   15 2018-11-10 07:35 aop -> /dev/block/sdd5
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 apdp -> /dev/block/sdd13
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 apnhlos -> /dev/block/sda17
+lrwxrwxrwx 1 root root   15 2018-11-10 07:35 bksecapp -> /dev/block/sdd9
+lrwxrwxrwx 1 root root   15 2018-11-10 07:35 bluetooth -> /dev/block/sdd8
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 boot -> /dev/block/sda21
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 bota -> /dev/block/sda12
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 btd -> /dev/block/sdd30
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 cache -> /dev/block/sda28
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 carrier -> /dev/block/sda29
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 cmnlib -> /dev/block/sdd11
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 cmnlib64 -> /dev/block/sdd12
+lrwxrwxrwx 1 root root   15 2018-11-10 07:35 ddr -> /dev/block/sdd1
+lrwxrwxrwx 1 root root   15 2018-11-10 07:35 debug -> /dev/block/sda8
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 devcfg -> /dev/block/sdd20
+lrwxrwxrwx 1 root root   15 2018-11-10 07:35 devinfo -> /dev/block/sdd7
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 dpo -> /dev/block/sdd15
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 dqmdbg -> /dev/block/sda16
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 dsp -> /dev/block/sda19
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 dtbo -> /dev/block/sda20
+lrwxrwxrwx 1 root root   15 2018-11-10 07:35 efs -> /dev/block/sda6
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 fota -> /dev/block/sda13
+lrwxrwxrwx 1 root root   15 2018-11-10 07:35 fsc -> /dev/block/sda3
+lrwxrwxrwx 1 root root   15 2018-11-10 07:35 fsg -> /dev/block/sdd3
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 hyp -> /dev/block/sdd31
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 keydata -> /dev/block/sda24
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 keymaster -> /dev/block/sdd10
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 keyrefuge -> /dev/block/sda23
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 keystore -> /dev/block/sda11
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 limits -> /dev/block/sdd17
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 logfs -> /dev/block/sdd19
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 misc -> /dev/block/sda10
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 modem -> /dev/block/sda18
+lrwxrwxrwx 1 root root   15 2018-11-10 07:35 modemst1 -> /dev/block/sda1
+lrwxrwxrwx 1 root root   15 2018-11-10 07:35 modemst2 -> /dev/block/sda2
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 msadp -> /dev/block/sdd14
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 multiimgoem -> /dev/block/sdd25
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 multiimgqti -> /dev/block/sdd26
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 omr -> /dev/block/sda30
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 pad -> /dev/block/sdd32
+lrwxrwxrwx 1 root root   15 2018-11-10 07:35 param -> /dev/block/sda7
+lrwxrwxrwx 1 root root   15 2018-11-10 07:35 persist -> /dev/block/sda5
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 persistent -> /dev/block/sda14
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 product -> /dev/block/sda27
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 qupfw -> /dev/block/sdd23
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 recovery -> /dev/block/sda22
+lrwxrwxrwx 1 root root   14 2018-11-10 07:35 sda -> /dev/block/sda
+lrwxrwxrwx 1 root root   14 2018-11-10 07:35 sdb -> /dev/block/sdb
+lrwxrwxrwx 1 root root   14 2018-11-10 07:35 sdc -> /dev/block/sdc
+lrwxrwxrwx 1 root root   14 2018-11-10 07:35 sdd -> /dev/block/sdd
+lrwxrwxrwx 1 root root   15 2018-11-10 07:35 sec_efs -> /dev/block/sda9
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 secdata -> /dev/block/sdd27
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 spunvm -> /dev/block/sdd16
+lrwxrwxrwx 1 root root   15 2018-11-10 07:35 ssd -> /dev/block/sda4
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 steady -> /dev/block/sda15
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 storsec -> /dev/block/sdd21
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 system -> /dev/block/sda25
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 toolsfv -> /dev/block/sdd18
+lrwxrwxrwx 1 root root   15 2018-11-10 07:35 tz -> /dev/block/sdd2
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 uefisecapp -> /dev/block/sdd24
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 uefivarstore -> /dev/block/sdd28
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 userdata -> /dev/block/sda31
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 vbmeta -> /dev/block/sdd22
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 vendor -> /dev/block/sda26
+lrwxrwxrwx 1 root root   16 2018-11-10 07:35 vk -> /dev/block/sdd29
+lrwxrwxrwx 1 root root   15 2018-11-10 07:35 xbl -> /dev/block/sdb1
+lrwxrwxrwx 1 root root   15 2018-11-10 07:35 xbl_config -> /dev/block/sdb2
+
+=== /proc/partitions ===
+major minor  #blocks  name
+
+   1        0       8192 ram0
+   1        1       8192 ram1
+   1        2       8192 ram2
+   1        3       8192 ram3
+   1        4       8192 ram4
+   1        5       8192 ram5
+   1        6       8192 ram6
+   1        7       8192 ram7
+   1        8       8192 ram8
+   1        9       8192 ram9
+   1       10       8192 ram10
+   1       11       8192 ram11
+   1       12       8192 ram12
+   1       13       8192 ram13
+   1       14       8192 ram14
+   1       15       8192 ram15
+   7        0    1048576 loop0
+ 254        0    4194304 zram0
+   8        0  124874752 sda
+   8        1       2048 sda1
+   8        2       2048 sda2
+   8        3          4 sda3
+   8        4          8 sda4
+   8        5      32768 sda5
+   8        6      20480 sda6
+   8        7      10240 sda7
+   8        8      10240 sda8
+   8        9      20480 sda9
+   8       10       1024 sda10
+   8       11        512 sda11
+   8       12      40960 sda12
+   8       13      21504 sda13
+   8       14        512 sda14
+   8       15       4096 sda15
+ 259        0      16384 sda16
+ 259        1      97280 sda17
+ 259        2      87040 sda18
+ 259        3      65536 sda19
+ 259        4      10240 sda20
+ 259        5      65536 sda21
+ 259        6      80884 sda22
+ 259        7      16384 sda23
+ 259        8      16384 sda24
+ 259        9    5928960 sda25
+ 259       10    1347584 sda26
+ 259       11     184320 sda27
+ 259       12     614400 sda28
+ 259       13      46080 sda29
+ 259       14      20480 sda30
+ 259       15  116109148 sda31
+   8       16       8192 sdb
+   8       17       3776 sdb1
+   8       18       4260 sdb2
+   8       48      61440 sdd
+   8       49       1024 sdd1
+   8       50       4096 sdd2
+   8       51       2048 sdd3
+   8       52        512 sdd4
+   8       53        512 sdd5
+   8       54       4096 sdd6
+   8       55          4 sdd7
+   8       56       1024 sdd8
+   8       57        384 sdd9
+   8       58        512 sdd10
+   8       59        512 sdd11
+   8       60        512 sdd12
+   8       61        256 sdd13
+   8       62        256 sdd14
+   8       63          4 sdd15
+ 259       16       8192 sdd16
+ 259       17          4 sdd17
+ 259       18       2048 sdd18
+ 259       19       8192 sdd19
+ 259       20        128 sdd20
+ 259       21        512 sdd21
+ 259       22         64 sdd22
+ 259       23         80 sdd23
+ 259       24       2048 sdd24
+ 259       25         32 sdd25
+ 259       26         32 sdd26
+ 259       27         32 sdd27
+ 259       28        512 sdd28
+ 259       29       2048 sdd29
+ 259       30       2048 sdd30
+ 259       31       1024 sdd31
+ 259       32      18536 sdd32
+   8       32       8192 sdc
+   8       33       3776 sdc1
+   8       34       4260 sdc2
+
+=== UFS LUN SYSFS PARTITIONS ===
+-- /sys/block/sda (logical_block_size=4096, size_512=249749504) --
+  sda1: start=2112 size=4096 PARTN=1 PARTNAME=modemst1 
+  sda10: start=198744 size=2048 PARTN=10 PARTNAME=misc 
+  sda11: start=200792 size=1024 PARTN=11 PARTNAME=keystore 
+  sda12: start=201816 size=81920 PARTN=12 PARTNAME=bota 
+  sda13: start=283736 size=43008 PARTN=13 PARTNAME=fota 
+  sda14: start=326744 size=1024 PARTN=14 PARTNAME=persistent 
+  sda15: start=327768 size=8192 PARTN=15 PARTNAME=steady 
+  sda16: start=335960 size=32768 PARTN=16 PARTNAME=dqmdbg 
+  sda17: start=368728 size=194560 PARTN=17 PARTNAME=apnhlos 
+  sda18: start=563288 size=174080 PARTN=18 PARTNAME=modem 
+  sda19: start=737368 size=131072 PARTN=19 PARTNAME=dsp 
+  sda2: start=6208 size=4096 PARTN=2 PARTNAME=modemst2 
+  sda20: start=868440 size=20480 PARTN=20 PARTNAME=dtbo 
+  sda21: start=888920 size=131072 PARTN=21 PARTNAME=boot 
+  sda22: start=1019992 size=161768 PARTN=22 PARTNAME=recovery 
+  sda23: start=1181760 size=32768 PARTN=23 PARTNAME=keyrefuge 
+  sda24: start=1214528 size=32768 PARTN=24 PARTNAME=keydata 
+  sda25: start=1247296 size=11857920 PARTN=25 PARTNAME=system 
+  sda26: start=13105216 size=2695168 PARTN=26 PARTNAME=vendor 
+  sda27: start=15800384 size=368640 PARTN=27 PARTNAME=product 
+  sda28: start=16169024 size=1228800 PARTN=28 PARTNAME=cache 
+  sda29: start=17397824 size=92160 PARTN=29 PARTNAME=carrier 
+  sda3: start=10304 size=8 PARTN=3 PARTNAME=fsc 
+  sda30: start=17489984 size=40960 PARTN=30 PARTNAME=omr 
+  sda31: start=17530944 size=232218296 PARTN=31 PARTNAME=userdata 
+  sda4: start=10312 size=16 PARTN=4 PARTNAME=ssd 
+  sda5: start=10328 size=65536 PARTN=5 PARTNAME=persist 
+  sda6: start=75864 size=40960 PARTN=6 PARTNAME=efs 
+  sda7: start=116824 size=20480 PARTN=7 PARTNAME=param 
+  sda8: start=137304 size=20480 PARTN=8 PARTNAME=debug 
+  sda9: start=157784 size=40960 PARTN=9 PARTNAME=sec_efs 
+-- /sys/block/sdb (logical_block_size=4096, size_512=16384) --
+  sdb1: start=48 size=7552 PARTN=1 PARTNAME=xbl 
+  sdb2: start=7600 size=8520 PARTN=2 PARTNAME=xbl_config 
+-- /sys/block/sdc (logical_block_size=4096, size_512=16384) --
+  sdc1: start=48 size=7552 PARTN=1 PARTNAME=xbl 
+  sdc2: start=7600 size=8520 PARTN=2 PARTNAME=xbl_config 
+-- /sys/block/sdd (logical_block_size=4096, size_512=122880) --
+  sdd1: start=48 size=2048 PARTN=1 PARTNAME=ddr 
+  sdd10: start=27448 size=1024 PARTN=10 PARTNAME=keymaster 
+  sdd11: start=28472 size=1024 PARTN=11 PARTNAME=cmnlib 
+  sdd12: start=29496 size=1024 PARTN=12 PARTNAME=cmnlib64 
+  sdd13: start=30520 size=512 PARTN=13 PARTNAME=apdp 
+  sdd14: start=31032 size=512 PARTN=14 PARTNAME=msadp 
+  sdd15: start=31544 size=8 PARTN=15 PARTNAME=dpo 
+  sdd16: start=31552 size=16384 PARTN=16 PARTNAME=spunvm 
+  sdd17: start=47936 size=8 PARTN=17 PARTNAME=limits 
+  sdd18: start=47944 size=4096 PARTN=18 PARTNAME=toolsfv 
+  sdd19: start=52040 size=16384 PARTN=19 PARTNAME=logfs 
+  sdd2: start=2096 size=8192 PARTN=2 PARTNAME=tz 
+  sdd20: start=68424 size=256 PARTN=20 PARTNAME=devcfg 
+  sdd21: start=68680 size=1024 PARTN=21 PARTNAME=storsec 
+  sdd22: start=69704 size=128 PARTN=22 PARTNAME=vbmeta 
+  sdd23: start=69832 size=160 PARTN=23 PARTNAME=qupfw 
+  sdd24: start=69992 size=4096 PARTN=24 PARTNAME=uefisecapp 
+  sdd25: start=74088 size=64 PARTN=25 PARTNAME=multiimgoem 
+  sdd26: start=74152 size=64 PARTN=26 PARTNAME=multiimgqti 
+  sdd27: start=74216 size=64 PARTN=27 PARTNAME=secdata 
+  sdd28: start=74280 size=1024 PARTN=28 PARTNAME=uefivarstore 
+  sdd29: start=75304 size=4096 PARTN=29 PARTNAME=vk 
+  sdd3: start=10288 size=4096 PARTN=3 PARTNAME=fsg 
+  sdd30: start=79400 size=4096 PARTN=30 PARTNAME=btd 
+  sdd31: start=83496 size=2048 PARTN=31 PARTNAME=hyp 
+  sdd32: start=85544 size=37072 PARTN=32 PARTNAME=pad 
+  sdd4: start=14384 size=1024 PARTN=4 PARTNAME=pad 
+  sdd5: start=15408 size=1024 PARTN=5 PARTNAME=aop 
+  sdd6: start=16432 size=8192 PARTN=6 PARTNAME=abl 
+  sdd7: start=24624 size=8 PARTN=7 PARTNAME=devinfo 
+  sdd8: start=24632 size=2048 PARTN=8 PARTNAME=bluetooth 
+  sdd9: start=26680 size=768 PARTN=9 PARTNAME=bksecapp 
+
+=== sgdisk ===
+-- /dev/block/sda --
+Disk /dev/block/sda: 31218688 sectors, 119.1 GiB
+Sector size (logical/physical): 4096/4096 bytes
+Disk identifier (GUID): 98101B32-BBE2-4BF2-A06E-2BB33D000C20
+Partition table holds up to 36 entries
+Main partition table begins at sector 2 and ends at sector 3
+First usable sector is 6, last usable sector is 31218654
+Partitions will be aligned on 1-sector boundaries
+Total free space is 258 sectors (1.0 MiB)
+
+Number  Start (sector)    End (sector)  Size       Code  Name
+   1             264             775   2.0 MiB     A027  modemst1
+   2             776            1287   2.0 MiB     A028  modemst2
+   3            1288            1288   4.0 KiB     A029  fsc
+   4            1289            1290   8.0 KiB     A02C  ssd
+   5            1291            9482   32.0 MiB    A026  persist
+   6            9483           14602   20.0 MiB    8300  efs
+   7           14603           17162   10.0 MiB    FFFF  param
+   8           17163           19722   10.0 MiB    FFFF  debug
+   9           19723           24842   20.0 MiB    8300  sec_efs
+  10           24843           25098   1024.0 KiB  A01F  misc
+  11           25099           25226   512.0 KiB   A02D  keystore
+  12           25227           35466   40.0 MiB    8300  bota
+  13           35467           40842   21.0 MiB    FFFF  fota
+  14           40843           40970   512.0 KiB   FFFF  persistent
+  15           40971           41994   4.0 MiB     8300  steady
+  16           41995           46090   16.0 MiB    8300  dqmdbg
+  17           46091           70410   95.0 MiB    FFFF  apnhlos
+  18           70411           92170   85.0 MiB    0700  modem
+  19           92171          108554   64.0 MiB    FFFF  dsp
+  20          108555          111114   10.0 MiB    FFFF  dtbo
+  21          111115          127498   64.0 MiB    A036  boot
+  22          127499          147719   79.0 MiB    A025  recovery
+  23          147720          151815   16.0 MiB    8300  keyrefuge
+  24          151816          155911   16.0 MiB    8300  keydata
+  25          155912         1638151   5.7 GiB     A038  system
+  26         1638152         1975047   1.3 GiB     8300  vendor
+  27         1975048         2021127   180.0 MiB   8300  product
+  28         2021128         2174727   600.0 MiB   A039  cache
+  29         2174728         2186247   45.0 MiB    8300  carrier
+  30         2186248         2191367   20.0 MiB    8300  omr
+  31         2191368        31218654   110.7 GiB   A03A  userdata
+-- /dev/block/sdb --
+Disk /dev/block/sdb: 2048 sectors, 8.0 MiB
+Sector size (logical/physical): 4096/4096 bytes
+Disk identifier (GUID): 98101B32-BBE2-4BF2-A06E-2BB33D000C20
+Partition table holds up to 4 entries
+Main partition table begins at sector 2 and ends at sector 2
+First usable sector is 6, last usable sector is 2014
+Partitions will be aligned on 2-sector boundaries
+Total free space is 0 sectors (0 bytes)
+
+Number  Start (sector)    End (sector)  Size       Code  Name
+   1               6             949   3.7 MiB     A012  xbl
+   2             950            2014   4.2 MiB     FFFF  xbl_config
+-- /dev/block/sdc --
+Disk /dev/block/sdc: 2048 sectors, 8.0 MiB
+Sector size (logical/physical): 4096/4096 bytes
+Disk identifier (GUID): 98101B32-BBE2-4BF2-A06E-2BB33D000C20
+Partition table holds up to 4 entries
+Main partition table begins at sector 2 and ends at sector 2
+First usable sector is 6, last usable sector is 2014
+Partitions will be aligned on 2-sector boundaries
+Total free space is 0 sectors (0 bytes)
+
+Number  Start (sector)    End (sector)  Size       Code  Name
+   1               6             949   3.7 MiB     A012  xbl
+   2             950            2014   4.2 MiB     FFFF  xbl_config
+-- /dev/block/sdd --
+Disk /dev/block/sdd: 15360 sectors, 60.0 MiB
+Sector size (logical/physical): 4096/4096 bytes
+Disk identifier (GUID): 98101B32-BBE2-4BF2-A06E-2BB33D000C20
+Partition table holds up to 36 entries
+Main partition table begins at sector 2 and ends at sector 3
+First usable sector is 6, last usable sector is 15326
+Partitions will be aligned on 1-sector boundaries
+Total free space is 0 sectors (0 bytes)
+
+Number  Start (sector)    End (sector)  Size       Code  Name
+   1               6             261   1024.0 KiB  A01A  ddr
+   2             262            1285   4.0 MiB     A016  tz
+   3            1286            1797   2.0 MiB     A02A  fsg
+   4            1798            1925   512.0 KiB   FFFF  pad
+   5            1926            2053   512.0 KiB   FFFF  aop
+   6            2054            3077   4.0 MiB     FFFF  abl
+   7            3078            3078   4.0 KiB     A021  devinfo
+   8            3079            3334   1024.0 KiB  FFFF  bluetooth
+   9            3335            3430   384.0 KiB   FFFF  bksecapp
+  10            3431            3558   512.0 KiB   FFFF  keymaster
+  11            3559            3686   512.0 KiB   FFFF  cmnlib
+  12            3687            3814   512.0 KiB   FFFF  cmnlib64
+  13            3815            3878   256.0 KiB   A022  apdp
+  14            3879            3942   256.0 KiB   A023  msadp
+  15            3943            3943   4.0 KiB     A024  dpo
+  16            3944            5991   8.0 MiB     8300  spunvm
+  17            5992            5992   4.0 KiB     A040  limits
+  18            5993            6504   2.0 MiB     FFFF  toolsfv
+  19            6505            8552   8.0 MiB     FFFF  logfs
+  20            8553            8584   128.0 KiB   FFFF  devcfg
+  21            8585            8712   512.0 KiB   8300  storsec
+  22            8713            8728   64.0 KiB    FFFF  vbmeta
+  23            8729            8748   80.0 KiB    FFFF  qupfw
+  24            8749            9260   2.0 MiB     FFFF  uefisecapp
+  25            9261            9268   32.0 KiB    8300  multiimgoem
+  26            9269            9276   32.0 KiB    8300  multiimgqti
+  27            9277            9284   32.0 KiB    FFFF  secdata
+  28            9285            9412   512.0 KiB   FFFF  uefivarstore
+  29            9413            9924   2.0 MiB     FFFF  vk
+  30            9925           10436   2.0 MiB     FFFF  btd
+  31           10437           10692   1024.0 KiB  A017  hyp
+  32           10693           15326   18.1 MiB    FFFF  pad
+
+=== blkid ===
+/dev/block/zram0: UUID="33fcb6be-6de3-4a77-af3e-6f6de4abec7f" TYPE="swap" 
+/dev/block/sda5: LABEL="persist" UUID="066ae5df-69b8-544b-aca9-2e52375c4eb2" TYPE="ext4" 
+/dev/block/sda6: LABEL="efs" UUID="efd5025e-e655-599c-b5be-65b892c54bc0" TYPE="ext4" 
+/dev/block/sda9: LABEL="sec_efs" UUID="b83e1d3c-5704-5cbd-bb1e-2aed38f384e9" TYPE="ext4" 
+/dev/block/sda16: LABEL="dqmdbg" UUID="16286203-cf68-53fa-a4fa-291c953e2f91" TYPE="ext4" 
+/dev/block/sda17: SEC_TYPE="msdos" UUID="00BC-614E" TYPE="vfat" 
+/dev/block/sda18: SEC_TYPE="msdos" UUID="00BC-614E" TYPE="vfat" 
+/dev/block/sda19: LABEL="dsp" UUID="af32c008-2a39-7e5b-a5dc-201456d93103" TYPE="ext4" 
+/dev/block/sda23: LABEL="keyrefuge" UUID="15ad1085-02af-4a09-b94e-5b18f2d36396" TYPE="ext4" 
+/dev/block/sda24: LABEL="keydata" UUID="15239c92-5052-4864-a5c9-fbdb1aa26bad" TYPE="ext4" 
+/dev/block/sda25: LABEL="/" UUID="172ba946-c770-52f0-b8a5-bdaaa4e771a3" TYPE="ext4" 
+/dev/block/sda26: LABEL="vendor" UUID="1f99a086-c415-553a-ba29-1ce0973adbd2" TYPE="ext4" 
+/dev/block/sda27: LABEL="product" UUID="f66e3106-1d4c-5bb5-ad72-b12f57ff4ece" TYPE="ext4" 
+/dev/block/sda28: LABEL="cache" UUID="e92261d0-b3f2-40c6-a579-9d256f7c176d" TYPE="ext4" 
+/dev/block/sda30: LABEL="omr" UUID="79cff606-b369-5c0b-b251-7faf8cb6905a" TYPE="ext4" 
+/dev/block/sda31: LABEL="data" UUID="6ef98426-ac19-4959-9e55-3bde2f4c6b73" TYPE="ext4" 
+/dev/block/sdd19: SEC_TYPE="msdos" LABEL="LOGFS" UUID="D273-55EA" TYPE="vfat" 

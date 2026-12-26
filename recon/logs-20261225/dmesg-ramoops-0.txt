@@ -1,0 +1,610 @@
+Panic#1 Part1
+<6>[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x51df805e]
+<5>[    0.000000] Linux version 6.18.0-beyond1qlte-dirty (root@ade8fcd3-c76b-41fd-9498-8249cab29218) (gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0, GNU ld (GNU Binutils for Ubuntu) 2.42) #10 SMP PREEMPT Fri Dec 25 08:18:49 UTC 2026
+<5>[    0.000000] random: crng init done
+<6>[    0.000000] Machine model: Samsung BEYOND1Q CHNHK PROJECT Rev17
+<6>[    0.000000] printk: debug: ignoring loglevel setting.
+<6>[    0.000000] printk: debug: ignoring loglevel setting.
+<4>[    0.000000] [Firmware Bug]: Kernel image misaligned at boot, please fix your bootloader!
+<6>[    0.000000] OF: reserved mem: 0x00000000b0400000..0x00000000b1bfffff (24576 KiB) map non-reusable uhhåap_region
+<6>[    0.000000] OF: reserved mem: 0x0000000085700000..0x0000000085cfffff (6144 KiB) nomap non-reusable memory@85700000
+<6>[    0.000000] OF: reserved mem: 0x0000000085f20000..0x0000000085f3ffff (128 KiB) nomap non-reusable memory@85f20000
+<6>[    0.000000] OF: reserved mem: 0x0000000086000000..0x00000000861fffff (2048 KiB) nomap non-reusable memory@86000000
+<6>[    0.000000] OF: reserved mem: 0x0000000086200000..0x000000008befffff (95232 KiB) nomap non-reusable memory@86200000
+<6>[    0.000000] OF: reserved mem: 0x000000008d800000..0x00000000977fffff (163840 KiB) nomap non-reusable memory@8d800000
+<6>[    0.000000] OF: reserved mem: 0x0000000085e00000..0x0000000085f1ffff (1152 KiB) nomap non-reusable memory@85e00000
+<6>[    0.000000] OF: reserved mem: 0x000000008c1e4000..0x000000008c1f3fff (64 KiB) nomap non-reusable memory@8c1e4000
+<6>[    0.000000] OF: reserved mem: 0x000000008c1f4000..0x000000008c1fdfff (40 KiB) nomap non-reusable memory@8c1f4000
+<6>[    0.000000] OF: reserved mem: 0x000000008c1fe000..0x000000008c1fffff (8 KiB) nomap non-reusable memory@8c1fe000
+<6>[    0.000000] OF: reserved mem: 0x000000008c200000..0x000000008c37ffff (1536 KiB) nomap non-reusable memory@8c200000
+<6>[    0.000000] OF: reserved mem: 0x000000008c380000..0x000000008c3fffff (512 KiB) nomap non-reusable memory@8c380000
+<6>[    0.000000] OF: reserved mem: 0x000000008c400000..0x000000008d7fffff (20480 KiB) nomap non-reusable memory@8c400000
+<6>[    0.000000] OF: reserved mem: 0x0000000097800000..0x00000000978fffff (1024 KiB) nomap non-reusable memory@97800000
+<6>[    0.000000] OF: reserved mem: 0x0000000097900000..0x00000000992fffff (26624 KiB) nomap non-reusable memory@97900000
+<6>[    0.000000] OF: reserved mem: 0x0000000099300000..0x000000009b9fffff (39936 KiB) nomap non-reusable memory@99300000
+<6>[    0.000000] OF: reserved mem: 0x000000009ba00000..0x000000009befffff (5120 KiB) nomap non-reusable memory@9ba00000
+<6>[    0.000000] OF: reserved mem: 0x000000009bf00000..0x000000009c3fffff (5120 KiB) nomap non-reusable memory@9bf00000
+<6>[    0.000000] OF: reserved mem: 0x000000009c400000..0x000000009e3fffff (32768 KiB) map non-reusable cont_splash_region@9c400000
+<6>[    0.000000] OF: reserved mem: 0x00000000a4c00000..0x00000000a5ffffff (20480 KiB) nomap non-reusable memory@a4c00000
+<6>[    0.000000] OF: reserved mem: 0x00000000a6000000..0x00000000a7bfffff (28672 KiB) nomap non-reusable memory@a6000000
+<6>[    0.000000] OF: reserved mem: 0x00000000b0000000..0x00000000b01fffff (2048 KiB) nomap non-reusable memory@b0000000
+<6>[    0.000000] OF: reserved mem: 0x00000000b0200000..0x00000000b03fffff (2048 KiB) map non-reusable memory@b0200000
+<6>[    0.000000] OF: reserved mem: 0x00000000b3900000..0x00000000b98fffff (98304 KiB) nomap non-reusable memory@b3900000
+<6>[    0.000000] OF: reserved mem: 0x00000000c1100000..0x00000000c12fffff (2048 KiB) nomap non-reusable memory@c1100000
+<6>[    0.000000] OF: reserved mem: 0x00000000c1300000..0x00000000c13fffff (1024 KiB) map non-reusable ramoops@c1300000
+<6>[    0.000000] OF: reserved mem: 0x00000000c1400000..0x00000000c15fffff (2048 KiB) nomap non-reusable memory@c1400000
+<6>[    0.000000] OF: reserved mem: 0x00000000c1600000..0x00000000c17fffff (2048 KiB) map non-reusable memory@c1600000
+<6>[    0.000000] OF: reserved mem: 0x00000000c1800000..0x00000000c1bfffff (4096 KiB) nomap non-reusable memory@c1800000
+<6>[    0.000000] OF: reserved mem: 0x00000000c1c00000..0x00000000c1c00fff (4 KiB) nomap non-reusable memory@c1c00000
+<6>[    0.000000] OF: reserved mem: 0x00000000ff000000..0x00000000ffffffff (16384 KiB) map non-reusable qseecom-ta@ff000000
+<6>[    0.000000] NUMA: Faking a node at [mem 0x0000000080000000-0x000000027fffffff]
+<6>[    0.000000] NODE_DATA(0) allocated [mem 0x27ef73e40-0x27ef764bf]
+<6>[    0.000000] Zone ranges:
+<6>[    0.000000]   DMA      [mem 0x0000000080000000-0x00000000ffffffff]
+<6>[    0.000000]   DMA32    empty
+<6>[    0.000000]   Normal   [mem 0x0000000100000000-0x000000027fffffff]
+<6>[    0.000000] Movable zone start for each node
+<6>[    0.000000] Early memory node ranges
+<6>[    0.000000]   node   0: [mem 0x0000000080000000-0x00000000856fffff]
+<6>[    0.000000]   node   0: [mem 0x0000000085700000-0x0000000085cfffff]
+<6>[    0.000000]   node   0: [mem 0x0000000085d00000-0x0000000085dfffff]
+<6>[    0.000000]   node   0: [mem 0x0000000085e00000-0x0000000085f3ffff]
+<6>[    0.000000]   node   0: [mem 0x0000000085f40000-0x0000000085ffffff]
+<6>[    0.000000]   node   0: [mem 0x0000000086000000-0x000000008befffff]
+<6>[    0.000000]   node   0: [mem 0x000000008bf00000-0x000000008c1e3fff]
+<6>[    0.000000]   node   0: [mem 0x000000008c1e4000-0x000000009c3fffff]
+<6>[    0.000000]   node   0: [mem 0x000000009c400000-0x00000000a4bfffff]
+<6>[    0.000000]   node   0: [mem 0x00000000a4c00000-0x00000000a7bfffff]
+<6>[    0.000000]   node   0: [mem 0x00000000a7c00000-0x00000000afffffff]
+<6>[    0.000000]   node   0: [mem 0x00000000b0000000-0x00000000b01fffff]
+<6>[    0.000000]   node   0: [mem 0x00000000b0200000-0x00000000b38fffff]
+<6>[    0.000000]   node   0: [mem 0x00000000b3900000-0x00000000b98fffff]
+<6>[    0.000000]   node   0: [mem 0x00000000b9900000-0x00000000bbafffff]
+<6>[    0.000000]   node   0: [mem 0x00000000c0000000-0x00000000c10fffff]
+<6>[    0.000000]   node   0: [mem 0x00000000c1100000-0x00000000c12fffff]
+<6>[    0.000000]   node   0: [mem 0x00000000c1300000-0x00000000c13fffff]
+<6>[    0.000000]   node   0: [mem 0x00000000c1400000-0x00000000c15fffff]
+<6>[    0.000000]   node   0: [mem 0x00000000c1600000-0x00000000c17fffff]
+<6>[    0.000000]   node   0: [mem 0x00000000c1800000-0x00000000c1c00fff]
+<6>[    0.000000]   node   0: [mem 0x00000000c1c01000-0x000000027fffffff]
+<6>[    0.000000] Initmem setup node 0 [mem 0x0000000080000000-0x000000027fffffff]
+<6>[    0.000000] On node 0, zone DMA: 17664 pages in unavailable ranges
+<6>[    0.000000] cma: Reserved 32 MiB at 0x00000000fd000000
+<6>[    0.000000] psci: probing for conduit method from DT.
+<6>[    0.000000] psci: PSCIv1.1 detected in firmware.
+<6>[    0.000000] psci: Using standard PSCI v0.2 function IDs
+<6>[    0.000000] psci: MIGRATE_INFO_TYPE not supported.
+<6>[    0.000000] psci: SMC Calling Convention v1.1
+<6>[    0.000000] psci: OSI mode supported.
+<6>[    0.000000] psci: [Firmware Bug]: failed to set PC mode: -3
+<3>[    0.000000] WARNING: x1-x3 nonzero in violation of boot protocol:
+<3>[    0.000000] 	x1: 0000000080000000
+<3>[    0.000000] 	x2: 0000000000248000
+<3>[    0.000000] 	x3: 0000000000000000
+<3>[    0.000000] This indicates a broken bootloader or old kernel
+<6>[    0.000000] percpu: Embedded 25 pages/cpu s62744 r8192 d31464 u102400
+<7>[    0.000000] pcpu-alloc: s62744 r8192 d31464 u102400 alloc=25*4096
+<7>[    0.000000] pcpu-alloc: [0] 0 [0] 1 [0] 2 [0] 3 [0] 4 [0] 5 [0] 6 [0] 7 
+<6>[    0.000000] Detected VIPT I-cache on CPU0
+<6>[    0.000000] CPU features: detected: GICv3 CPU interface
+<6>[    0.000000] CPU features: detected: ARM errata 1165522, 1319367, or 1530923
+<6>[    0.000000] alternatives: applying boot alternatives
+<5>[    0.000000] Kernel command line: console=null ignore_loglevel clk_ignore_unused pd_ignore_unused arm-smmu.disable_bypass=0 loglevel=8 console=null ignore_loglevel clk_ignore_unused pd_ignore_unused arm-smmu.disable_bypass=0 loglevel=8 androidboot.verifiedbootstate=orange androidboot.keymaster=1  androidboot.ulcnt=1 root=PARTUUID=<REDACTED_PARTUUID> androidboot.bootdevice=1d84000.ufshc androidboot.fstab_suffix=default androidboot.serialno=<REDACTED_SERIAL> androidboot.baseband=msm msm_drm.dsi_display0=ss_dsi_panel_S6E3HA9_AMB611WE01_WQHD: lcd_id=0xA10013 androidboot.dtbo_idx=8 androidboot.dtb_idx=0 androidboot.sec_atd.tty=/dev/ttyHS8 androidboot.revision=17 androidboot.ap_serial=<REDACTED_AP_SERIAL> ccic_info=1 fg_reset=0 sec_log=0x200000@0xC1600000 sec_dbg=0x1FF000@0xC1400000 sec_dbg_ex_info=0x1000@0xC15FF000 androidboot.debug_level=0x4f4c sec_debug.enable=0 sec_debug.enable_user=0 msm_rtb.enable=0 androidboot.cp_debug_level=0x55FF sec_debug.enable_cp_debug=0 softdog.soft_margin=100 softdog.soft_panic=1 androidboot.c
+<5>[    0.000000] Unknown kernel command line parameters "and lkd_id=°xA10013 ccis_info=1 fg_reset=0 sec_log=0x200000@0xC1600000 sec_dbg=0x1FF000@0xC1400000 sec_dbg_ex_info=0x1000@0xC15FF000 signoff=0x7277", will be passed to user space.
+<6>[    0.000000] printk: log buffer data + meta data: 131072 + 458752 = 589824 bytes
+<6>[    0.000000] Dentry cache hash table entries: 1048576 (order: 11, 8388608 bytes, linear)
+<6>[    0.000000] Inode-cache hash table entries: 524288 (order: 10, 4194304 bytes, linear)
+<6>[    0.000000] software IO TLB: area num 8.
+<6>[    0.000000] software IO TLB: mapped [mem 0x00000000f9000000-0x00000000fd000000] (64MB)
+<6>[    0.000000] Fallback order for Node 0: 0 
+<6>[    0.000000] Built 1 zonelists, mobility grouping on.  Total pages: 2079488
+<6>[    0.000000] Policy zone: Normal
+<6>[    0.000000] mem auto-init: stack:all(zero), heap alloc:off, heap free:off
+<6>[    0.000000] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=8, Nodes=1
+<6>[    0.000000] rcu: Preemptible hierarchical RCU implementation.
+<6>[    0.000000] rcu: 	RCU event tracing is enabled.
+<6>[    0.000000] rcu: 	RCU restricting CPUs from NR_CPUS=512 to nr_cpu_ids=8.
+<6>[    0.000000] 	Trampoline variant of Tasks RCU enabled.
+<6>[    0.000000] 	Tracing variant of Tasks RCU enabled.
+<6>[    0.000000] rcu: RCU calculated value of scheduler-enlistment delay is 25 jiffies.
+<6>[    0.000000] rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=8
+<6>[    0.000000] RCU Tasks: Setting shift to 3 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=8.
+<6>[    0.000000] RCU Tasks Trace: Setting shift to 3 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=8.
+<6>[    0.000000] NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 0
+<6>[    0.000000] GICv3: 928 SPIs implemented
+<6>[    0.000000] GICv3: 0 Extended SPIs implemented
+<6>[    0.000000] Root IRQ handler: gic_handle_irq
+<6>[    0.000000] GICv3: GICv3 features: 16 PPIs
+<6>[    0.000000] GICv3: GICD_CTLR.DS=0, SCR_EL3.FIQ=1
+<6>[    0.000000] GICv3: CPU0: found redistributop 0 region 0º0x0000000017a60000
+<4>[    0.000000] ITS: No ITS available, not enabling LPIs
+<6>[    0.000000] rcu: srcu_init: Setting srcu_struct sizes based on contention.
+<6>[    0.000000] arch_timer: cp15 timer running at 19.20MHz (virt).
+<6>[    0.000000] clocksource: arch_sys_counter: mask: 0xffffffffffffff max_cycles: 0x46d987e47, max_idle_ns: 440795202767 ns
+<6>[    0.000000] sched_clock: 56 bits at 19MHz, resolution 52ns, wraps every 4398046511078ns
+<6>[    0.004463] Console: colour dummy device 80x25
+<6>[    0.004601] Calibrating delay loop (skipped), value calculated using timer frequency.. 38.40 BogoMIPS (lpj=76800)
+<6>[    0.004612] pid_max: default: 32768 minimum: 301
+<6>[    0.004712] LSM: initializing lsm=capability
+<6>[    0.004827] Mount-cache hash table entries: 16384 (order: 5, 131072 bytes, linear)
+<6>[    0.004845] Mountpoint-cache hash table entries: 16384 (order: 5, 131072 bytes, linear)
+<6>[    0.006921] rcu: Hierarchical SRCU implementation.
+<6>[    0.006925] rcu: 	Max phase no-delay instances is 1000.
+<6>[    0.007064] Timer migration: 1 hierarchy levels; 8 children per group; 1 crossnode level
+<6>[    0.017047] smp: Bringing up secondary CPUs ...
+<6>[    0.018265] Detected VIPT I-cache on CPU1
+<6>[    0.018456] GICv3: CPU1: found redistributor 100 region 0:0x0000000017a80000
+<6>[    0.018522] CPU1: Booted secondary processor 0x0000000100 [0x51df805e]
+<6>[    0.019773] Detected VIPT I-cache on CPU2
+<6>[    0.019950] GICv3: CPU2: found redistributor 200 region 0:0x0000000017aa0000
+<6>[    0.019999] CPU2: Booted secondary processor 0x0000000200 [0x51df805e]
+<6>[    0.021199] Detected VIPT I-cache on CPU3
+<6>[    0.021361] GICv3: CPU3: found redistributor 300 region 0:0x0000000017ac0000
+<6>[    0.021401] CPU3: Booted secondary processor 0x0000000300 [0x51df805e]
+<6>[    0.023264] CPU features: detected: Spectre-v2
+<6>[    0.023301] CPU features: detected: Spectre-v4
+<6>[    0.023314] CPU features: detected: Spectre-BHB
+<6>[    0.023321] CPU features: detected: Kernel page table isolation (KPTI)
+<6>[    0.023326] CPU features: detected: ARM erratum 1418040
+<6>[    0.023338] Detected PIPT I-cache on CPU4
+<6>[    0.023621] GICv3: CPU4: found redistributor 400 region 0:0x0000000017ae0000
+<6>[    0.023647] arch_timer: Enabling local workaround for ARM erratum 1418040
+<6>[    0.023681] CPU4: Booted secondary processor 0x0000000400 [0x51df804e]
+<6>[    0.025210] Detected PIPT I-cache on CPU5
+<6>[    0.025368] GICv3: CPU5: found redistributor 500 region 0:0x0000000017b00000
+<6>[    0.025386] arch_timer: Enabling local workaround for ARM erratum 1418040
+<6>[    0.025409] CPU5: Booted secondary processor 0x0000000500 [0x51df804e]
+<6>[    0.026952] Detected PIPT I-cache on CPU6
+<6>[    0.027110] GICv3: CPU6: found redistributor 600 region 0:0x0000000017b20000
+<6>[    0.027128] arch_timer: Enabling local workaround for ARM erratum 1418040
+<6>[    0.027150] CPU6: Booted secondary processor 0x0000000600 [0x51df804e]
+<6>[    0.029186] Detected PIPT I-cache on CPU7
+<6>[    0.029326] GICv3: CPU7: found redistributor 700 region 0:0x0000000017b40000
+<6>[    0.029343] arch_timer: Enabling local workaround for ARM erratum 1418040
+<6>[    0.029363] CPU7: Booted secondary processor 0x0000000700 [0x51df804e]
+<6>[    0.029455] smp: Brought up 1 node, 8 CPUs
+<6>[    0.029461] SMP: Total of 8 processors activated.
+<6>[    0.029464] CPU: All CPU(s) started at EL1
+<6>[    0.029477] CPU features: detected: 32-bit EL0 Support
+<6>[    0.029480] CPU features: detected: Data cache clean to the PoU not required for I/D coherence
+<6>[    0.029484] CPU features: detected: Common not Private translations
+<6>[    0.029486] CPU features: detected: CRC32 instructions
+<6>[    0.029492] CPU features: detected: RCpc load-acquire (LDAPR)
+<6>[    0.029494] CPU features: detected: LSE atomic instructions
+<6>[    0.029497] CPU features: detected: Privileged Access Never
+<6>[    0.029499] CPU features: detected: PMUv3
+<6>[    0.029501] CPU features: detected: RAS Extension Support
+<6>[    0.029678] alternatives: applying system-wide alternatives
+<6>[    0.033913] CPU features: detected: Hardware dirty bit management on CPU4-7
+<6>[    0.046520] Memory: 7396652K/8317952K av¡ilable (17728K kernel code, 5;62K rwdata, 12848K rodata, 12288K init, 602K bss, 882452K reserved, 32768K cma-reserved)
+<6>[    0.048778] devtmpfs: initialized
+<6>[    0.075718] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+<6>[    0.075738] posixtimers hash table entries: 4096 (order: 4, 65536 bytes, linear)
+<6>[    0.075793] futex hash table entries: 2048 (131072 bytes on 1 NUMA nodes, total 128 KiB, linear).
+<6>[    0.075960] 20512 pages in range for non-PLT usage
+<6>[    0.075963] 512032 pages in range for PLT usage
+<6>[    0.076185] pinctrl core: initialized pinctrl subsystem
+<6>[    0.083711] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+<6>[    0.084575] DMA: preallocated 1024 KiB GFP_KERNEL pool for atomic allocations
+<6>[    0.084687] DMA: preallocated 1024 KiB GFP_KERNEL|GFP_DMA pool for atomic allocations
+<6>[    0.084878] DMA: preallocated 1024 KiB GFP_KERNEL|GFP_DMA32 pool for atomic allocations
+<6>[    0.084912] audit: initializing netlink subsys (disabled)
+<5>[    0.085009] audit: type=2000 audit(0.072:1): state=initialized audit_enabled=0 res=1
+<6>[    0.089256] thermal_sys: Registered thermal governor 'step_wise'
+<6>[    0.089261] thermal_sys: Registered thermal governor 'power_allocator'
+<6>[    0.089304] cpuidle: using governor menu
+<6>[    0.089744] hw-breakpoint: found 6 breakpoint and 4 watchpoint registers.
+<6>[    0.089875] ASID allocator initialised with 32768 entries
+<6>[    0.093068] Serial: AMBA PL011 UART driver
+<6>[    0.094525] printk: legacy console [ramoops-1] enabled
+<6>[    0.095195] pstore: Registered ramoops as persistent store backend
+<6>[    0.095202] ramoops: using 0x100000@0xc1300000, ecc: 0
+<3>[    0.096322] ramoops: already initialized
+<3>[    0.096334] ramoops dtbo_stubs:stub-reserved_memory:ramoops@A1300000: probe with driver ramoops failed with error -22
+<6>[    0.098742] CPUidle PSCI: Inétializef CPQ PM domain topology using OSI mode
+<6>[    0.105620] /soc@0/stm@6002000: Fixed dependency cycle(s) with /soc@0/funnel@6041000
+<6>[    0.105645] /soc@0/funnel@6041000: Fixed dependency cycle(s) with /soc@0/stm@6002000
+<6>[    0.105697] /soc@0/funnel@6041000: Fixed dependency cycle(s) with /soc@0/funnel@6045000
+<6>[    0.105743] /soc@0/funnel@6042000: Fixed dependency cycle(s) with /soc@0/replicator@6b0a000
+<6>[    0.105783] /soc@0/funnel@6042000: Fixed dependency cycle(s) with /soc@0/funnel@6045000
+<6>[    0.105812] /soc@0/funnel@6043000: Fixed dependency cycle(s) with /soc@0/funnel@7810000
+<6>[    0.105849] /soc@0/funnel@6043000: Fixed dependency cycle(s) with /soc@0/funnel@6045000
+<6>[    0.105880] /soc@0/funnel@6045000: Fixed dependency cycle(s) with /soc@0/funnel@6043000
+<6>[    0.105901] /soc@0/funnel@6045000: Fixed dependency cycle(s) with /soc@0/funnel@6042000
+<6>[    0.105914] /soc@0/funnel@6045000: Fixed dependency cycle(s) with /soc@0/funnel@6041000
+<6>[    0.105935] /soc@0/funnel@6045000: Fixed dependency cycle(s) with /soc@0/etf@6047000
+<6>[    0.105979] /soc@0/replicator@6046000: Fixed dependency cycle(s) with /soc@0/etf@6047000
+<6>[    0.106018] /soc@0/replicator@6046000: Fixed dependency cycle(s) with /soc@0/replicator@604a000
+<6>[    0.106030] /soc@0/replicator@6046000: Fixed dependency cycle(s) with /soc@0/etr@6048000
+<6>[    0.106076] /soc@0/etf@6047000: Fixed dependency cycle(s) with /soc@0/funnel@6045000
+<6>[    0.106117] /soc@0/etf@6047000: Fixed dependency cycle(s) with /soc@0/replicator@6046000
+<6>[    0.106190] /soc@0/etr@6048000: Fixed dependency cycle(s) with /soc@0/replicator@6046000
+<6>[    0.106233] /soc@0/replicator@604a000: Fixed dependency cycle(s) with /soc@0/replicator@6046000
+<6>[    0.106274] /soc@0/replicator@604a000: Fixed dependency cycle(s) with /soc@0/funnel@6b08000
+<6>[    0.106320] /soc@0/funnel@6b08000: Fixed dependency cycle(s) with /soc@0/replicator@604a000
+<6>[    0.106361] /soc@0/funnel@6b08000: Fixed dependency cycle(s) with /soc@0/etf@6b09000
+<6>[    0.106405] /soc@0/etf@6b09000: Fixed dependency cycle(s) with /soc@0/funnel@6b08000
+<6>[    0.106446] /soc@0/etf@6b09000: Fixed dependency cycle(s) with /soc@0/replicator@6b0a000
+<6>[    0.106491] /soc@0/replicator@6b0a000: Fixed dependency cycle(s) with /soc@0/etf@6b09000
+<6>[    0.106532] /soc@0/replicator@6b0a000: Fixed dependency cycle(s) with /soc@0/funnel@6042000
+<6>[    0.106588] /soc@0/etm@7040000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+<6>[    0.106642] /soc@0/etm@7140000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+<6>[    0.106698] /soc@0/etm@7240000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+<6>[    0.106752] /soc@0/etm@7340000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+<6>[    0.106807] /soc@0/etm@7440000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+<6>[    0.106861] /soc@0/etm@7540000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+<6>[    0.106915] /soc@0/etm@7640000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+<6>[    0.106969] /soc@0/etm@7740000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+<6>[    0.106983] /soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/etm@7740000
+<6>[    0.106995] /soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/etm@7640000
+<6>[    0.107007] /soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/etm@7540000
+<6>[    0.107019] /soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/etm@7440000
+<6>[    0.107031] /soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/etm@7340000
+<6>[    0.107042] /soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/etm@7240000
+<6>[    0.107054] /soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/etm@7140000
+<6>[    0.107065] /soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/etm@7040000
+<6>[    0.107105] /soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/funnel@7810000
+<6>[    0.107137] /soc@0/funnel@7810000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+<6>[    0.107176] /soc@0/funnel@7810000: Fixed dependency cycle(s) with /soc@0/funnel@6043000
+<6>[    0.107271] /soc@0/interrupt-controller@17a00000: Fixed dependency cycle(s) with /soc@0/interrupt-controller@17a00000
+<6>[    0.111696] /soc@0/stm@6002000: Fixed dependency cycle(s) with /soc@0/funnel@6041000
+<6>[    0.111819] /soc@0/stm@6002000: Fixed dependency cycle(s) with /soc@0/funnel@6041000
+<6>[    0.111859] /soc@0/funnel@6041000: Fixed dependency cycle(s) with /soc@0/stm@6002000
+<6>[    0.111946] /soc@0/funnel@6041000: Fixed dependency cycle(s) with /soc@0/funnel@6045000
+<6>[    0.112049] /soc@0/funnel@6042000: Fixed dependency cycle(s) with /soc@0/replicator@6b0a000
+<6>[    0.112099] /soc@0/funnel@6042000: Fixed dependency cycle(s) with /soc@0/funnel@6045000
+<6>[    0.112171] /soc@0/funnel@6043000: Fixed dependency cycle(s) with /soc@0/funnel@7810000
+<6>[    0.112217] /soc@0/funnel@6043000: Fixed dependency cycle(s) with /soc@0/funnel@6045000
+<6>[    0.112309] /soc@0/funnel@6043000: Fixed dependency cycle(s) with /soc@0/funnel@6045000
+<6>[    0.112390] /soc@0/funnel@6042000: Fixed dependency cycle(s) with /soc@0/funnel@6045000
+<6>[    0.112478] /soc@0/funnel@6041000: Fixed dependency cycle(s) with /soc@0/funnel@6045000
+<6>[    0.112529] /soc@0/funnel@6045000: Fixed dependency cycle(s) with /soc@0/funnel@6043000
+<6>[    0.112576] /soc@0/funnel@6045000: Fixed dependency cycle(s) with /soc@0/funnel@6042000
+<6>[    0.112613] /soc@0/funnel@6045000: Fixed dependency cycle(s) with /soc@0/funnel@6041000
+<6>[    0.112659] /soc@0/funnel@6045000: Fixed dependency cycle(s) with /soc@0/etf@6047000
+<6>[    0.112759] /soc@0/replicator@6046000: Fixed dependency cycle(s) with /soc@0/etf@6047000
+<6>[    0.112808] /soc@0/replicator@6046000: Fixed dependency cycle(s) with /soc@0/replicator@604a000
+<6>[    0.112821] /soc@0/replicator@6046000: Fixed dependency cycle(s) widh /soc@0/etrP6048000|6>[    1.112913] /soc@0/replicator@6046000: Fixed dependency cycle(s) with /soc@0/etf@6047000
+<6>[    0.112963] /soc@0/funnel@6045000: Fixed dependency cycle(s) with /soc@0/etf@6047000
+<6>[    0.113038] /soc@0/etf@6047000: Fixed dependency cycle(s) with /soc@0/funnel@6045000
+<6>[    0.113110] /soc@0/etf@6047000: Fixed dependency cycle(s) with /soc@0/replicator@6046000
+<6>[    0.113193] /soc@0/replicator@6046000: Fixed dependency cycle(s) with /soc@0/etr@6048000
+<6>[    0.113308] /soc@0/etr@6048000: Fixed dependency cycle(s) with /soc@0/replicator@6046000
+<6>[    0.113441] /soc@0/replicator@6046000: Fixed dependency cycle(s) with /soc@0/replicator@604a000
+<6>[    0.113516] /soc@0/replicator@604a000: Fixed dependency cycle(s) with /soc@0/replicator@6046000
+<6>[    0.113588] /soc@0/replicator@604a000: Fixed dependency cycle(s) with /soc@0/funnel@6b08000
+<6>[    0.113686] /soc@0/replicator@604a000: Fixed dependency cycle(s) with /soc@0/funnel@6b08000
+<6>[    0.113758] /soc@0/funnel@6b08000: Fixed dependency cycle(s) with /soc@0/replicator@604a000
+<6>[    0.113833] /soc@0/funnel@6b08000: Fixed dependency cycle(s) with /soc@0/etf@6b09000
+<6>[    0.113927] /soc@0/funnel@6b08000: Fixed dependency cycle(s) with /soc@0/etf@6b09000
+<6>[    0.114003] /soc@0/etf@6b09000: Fixed dependency cycle(s) with /soc@0/funnel@6b08000
+<6>[    0.114074] /soc@0/etf@6b09000: Fixed dependency cycle(s) with /soc@0/replicator@6b0a000
+<6>[    0.114171] /soc@0/etf@6b09000: Fixed dependency cycle(s) with /soc@0/replicator@6b0a000
+<6>[    0.114244] /soc@0/funnel@6042000: Fixed dependency cycle(s) with /soc@0/replicator@6b0a000
+<6>[    0.114314] /soc@0/replicator@6b0a000: Fixed dependency cycle(s) with /soc@0/etf@6b09000
+<6>[    0.114387] /soc@0/replicator@6b0a000: Fixed dependency cycle(s) with /soc@0/funnel@6042000
+<6>[    0.114520] /soc@0/etm@7040000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+<6>[    0.114626] /soc@0/etm@7140000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+<6>[    0.114732] /soc@0/etm@7240000: Fixud dependency cycle(s) with /soc@0/funnel@7800000
+<6>[    0.114839] /soc@0/etm@7340000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+<6>[    0.114945] /soc@0/etm@7440000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+<6>[    0.115049] /soc@0/etm@7540000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+<6>[    0.115154] /soc@0/etm@7640000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+<6>[    0.115260] /soc@0/etm@7740000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+<6>[    0.115374] /soc@0/etm@7740000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+<6>[    0.115461] /soc@0/etm@7640000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+<6>[    0.115547] /soc@0/etm@7540000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+<6>[    0.115636] /soc@0/etm@7440000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+<6>[    0.115720] /soc@0/etm@7340000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+<6>[    0.115806] /soc@0/etm@7240000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+<6>[    0.115893] /soc@0/etm@7140000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+<6>[    0.115976] /soc@0/etm@7040000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+<6>[    0.116012] /soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/etm@7740000
+<6>[    0.116045] /soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/etm@7640000
+<6>[    0.116082] /soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/etm@7540000
+<6>[    0.116119] /soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/etm@7440000
+<6>[    0.116156] /soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/etm@7340000
+<6>[    0.116191] /soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/etm@7240000
+<6>[    0.116222] /soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/etm@7140000
+<6>[    0.116256] /soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/etm@7040000
+<6>[    0.116325] /soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/funnel@7810000
+<6>[    0.116427] /soc@0/funnel@7800000: Fixed fependency cùsle(s) waôh /soc@0/funnel@7810000
+<6>[    0.116479] /soc@0/funnel@6043000: Fixed dependency cycle(s) with /soc@0/funnel@7810000
+<6>[    0.116527] /soc@0/funnel@7810000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+<6>[    0.116598] /soc@0/funnel@7810000: Fixed dependency cycle(s) with /soc@0/funnel@6043000
+<6>[    0.126102] /soc@0/rsc@18200000/regulators-0: Fixed dependency cycle(s) with /soc@0/rsc@18200000/regulators-0/smps5
+<6>[    0.126125] /soc@0/rsc@18200000/regulators-0: Fixed dependency cycle(s) with /soc@0/rsc@18200000/regulators-0/smps6
+<3>[    0.128115] OF: /dtbo_stubs/stub-cam_cci0/qcom,cam-res-mgr: could not get #gpio-cells for /psci/power-domain-cpu2
+<3>[    0.129706] OF: /dtbo_stubs/stub-cam_cci0/qcom,cam-sensor@0: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.130394] OF: /dtbo_stubs/stub-cam_cci0/qcom,cam-sensor@1: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.130601] OF: /dtbo_stubs/stub-cam_cci0/qcom,cam-sensor@8: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.131177] OF: /dtbo_stubs/stub-cam_cci0/qcom,cam-sensor@4: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.132309] OF: /dtbo_stubs/stub-cam_cci1/qcom,cam-sensor@3: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.134035] OF: /dtbo_stubs/stub-qupv3_se10_i2c/qcom,ois@51: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.135305] OF: /dtbo_stubs/stub-qupv3_se1_i2c/cs35l41@40: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.135672] OF: /dtbo_stubs/stub-qupv3_se1_i2c/cs35l41@41: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.136232] OF: /dtbo_stubs/stub-qupv3_se4_i2c/sm5504@14: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.137225] OF: /dtbo_stubs/stub-sde_dp: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.137771] OF: /dtbo_stubs/stub-sde_dp: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.137792] OF: /dtbo_stubs/stub-sde_dp: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.138466] OF: /dtbo_stubs/stub-slim_aud/tavil_codec/wcd_pinctrl@5: could not get #gpio-cells for /soc@0/interconnect@9680000
+<3>[    0.141316] OF: /dtbo_stubs/stub-mdss_mdp/qcom,mdss_dsi_sim_video: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.141630] OF: /dtbo_stubs/stub-mdss_mdp/qcom,mdss_dsi_sim_cmd: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.142051] OF: /dtbo_suubs/stub-mdss_mdp/qkom,mdssOdsi_sim_dsc_375_cmd: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.142332] OF: /dtbo_stubs/stub-mdss_mdp/qcom,mdss_dsi_dual_sim_video: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.142540] OF: /dtbo_stubs/stub-mdss_mdp/qcom,mdss_dsi_dual_sim_cmd: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.142901] OF: /dtbo_stubs/stub-mdss_mdp/qcom,mdss_dsi_dual_sim_dsc_375_cmd: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.143197] OF: /dtbo_stubs/stub-mdss_mdp/qcom,mdss_dsi_sim_sec_hd_cmd: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.143216] OF: /dtbo_stubs/stub-mdss_mdp/qcom,mdss_dsi_sim_sec_hd_cmd: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.143235] OF: /dtbo_stubs/stub-mdss_mdp/qcom,mdss_dsi_sim_sec_hd_cmd: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.143254] OF: /dtbo_stubs/stub-mdss_mdp/qcom,mdss_dsi_sim_sec_hd_cmd: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.143474] OF: /dtbo_stubs/stub-mdss_mdp/qcom,mdss_dsi_sharp_4k_dsc_video: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.143493] OF: /dtbo_stubs/stub-mdss_mdp/qcom,mdss_dsi_sharp_4k_dsc_video: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.143512] OF: /dtbo_stubs/stub-mdss_mdp/qcom,mdss_dsi_sharp_4k_dsc_video: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.143759] OF: /dtbo_stubs/stub-mdss_mdp/qcom,mdss_dsi_sharp_4k_dsc_cmd: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.143779] OF: /dtbo_sturs/sôub-mdss_mdp/qcom,mdss_dsi_sharp_4k_dsc_cmd: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.143798] OF: /dtbo_stubs/stub-mdss_mdp/qcom,mdss_dsi_sharp_4k_dsc_cmd: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.144073] OF: /dtbo_stubs/stub-mdss_mdp/qcom,mdss_dsi_nt35597_wqxga_video_truly: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.144093] OF: /dtbo_stubs/stub-mdss_mdp/qcom,mdss_dsi_nt35597_wqxga_video_truly sould not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.144112] OF: /dtbo_stubs/stub-mdss_mdp/qcom,mdss_dsi_nt35597_wqxga_video_truly: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.144301] OF: /dtbo_stubs/stub-mdss_mdp/qcom,mdss_dsi_nt35597_truly_wqxga_cmd: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.144322] OF: /dtbo_stubs/stub-mdss_mdp/qcom,mdss_dsi_nt35597_truly_wqxga_cmd: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.144342] OF: /dtbo_stubs/stub-mdss_mdp/qcom,mdss_dsi_nt35597_truly_wqxga_cmd: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.144574] OF: /dtbo_stubs/stub-mdss_mdp/qcom,mdss_dsi_nt35597_dsc_cmd_truly: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.144593] OF: /dtbo_stubs/stub-mdss_mdp/qcom,mdss_dsi_nt35597_dsc_cmd_truly: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.144612] OF: /dtbo_stubs/stub-mdss_mdp/qcom,mdss_dsi_nt35597_dsc_cmd_truly: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.144875] OF: /dtbo_stubs/stub-mdss_mdp/qcom,mdss_dsi_nt35597_dsc_video_truly: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.144893] OF: /dtbo_stubs/stub-mdss_mdp/qcom,mdss_dsi_nt35597_dsc_video_truly: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.144912] OF: /dtbo_stubs/stub-mdss_mdp/qcom,mdss_dsi_nt35597_dsc_video_truly: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.145121] OF: /dtbo_stubs/stub-mdss_mdp/qcom,mdss_dsi_nt35695b_truly_fhd_video: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.145139] OF: /dtbo_stubs/stub-mdss_mdp/qcom,mdss_dsi_nt35695b_truly_fhd_video: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.145157] OF: /dtbo_stubs/stub-mdss_mdp/qcom,mdss_dsi_nt35695b_truly_fhd_video: could not get #gpio-celìs$for /dtbo_stubs/sôub-tlmm
+<3>[    0.145367] OF: /dtbo_stubs/stub-mdss_mdp/qcom,mdss_dsi_nt35695b_truly_fhd_cmd: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.145386] OF: /dtbo_stubs/stub-mdss_mdp/qcom,mdss_dsi_nt35695b_truly_fhd_cmd: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.145405] OF: /dtbo_stubs/stub-mdss_mdp/qcom,mdss_dsi_nt35695b_truly_fhd_cmd: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.147843] OF: /dtbo_stubs/stub-mdss_mdp/ss_dsi_panel_S6E3HA9_AMB611WE01_WQHD: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.147869] OF: /dtbo_stubs/stub-mdss_mdp/ss_dsi_panel_S6E3HA9_AMB611WE01_WQHD: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.148536] OF: /dtbo_stubs/stub-mdss_mdp/ss_dsi_panel_PBA_BOOTING_FHD: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.148556] OF: /dtbo_stubs/stub-mdss_mdp/ss_dsi_panel_PBA_BOOTING_FHD: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.149043] OF: /dtbo_stubs/stub-sdhc_2: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.150829] OF: /dtbo_stubs/stub-soc/qcom,dsi-display-primary: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.151670] OF: /dtbo_stubs/stub-soc/qcom,dsi-display-secondary: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.151769] OF: /dtbo_stubs/stub-soc/qcom,qbt1000: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.153187] OF: /dtbo_stubs/stub-soc/i2c@21: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.153631] OF: /dtbo_stubs/stub-soc/i2c@1: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.154237] OF: /dtbo_stubs/stub-soc/i2c@1/s2mpb02@59/torch/s2mpb02-leds1: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.154286] OF: /dtbo_stubs/stub-sos/y2ã@1/s2mpb02@59/torch/s2mpb02-leds2: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.154323] OF: /dtbo_stubs/stub-soc/i2c@2: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.155412] OF: /dtbo_stubs/stub-soc/msm_cdc_pinctrl@143: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.155602] OF: /dtbo_stubs/stub-soc/audio_ext_clk_lnbr: #cloc{-cells = 1 found 0
+<3>[    0.155684] OF: /dtbo_stubs/stub-soc/i2c@20: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.155981] OF: /dtbo_stubs/stub-soc/i2c@20/rtcfmradio@64: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.156577] OF: /dtbo_stubs/stub-soc/bt_driver: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.156605] OF: /dtbo_stubs/stub-soc/bt_bluesleep: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.156621] OF: /dtbo_stubs/stub-soc/bt_bluesleep: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.156826] OF: /dtbo_stubs/stub-soc/bcmdhd_wlan: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.156843] OF: /dtbo_stubs/stub-soc/bcmdhd_wlan: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.158124] OF: /dtbo_stubs/stub-soc/i2c@0xc94000/max86915@57: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.158144] OF: /dtbo_stubs/stub-soc/i2c@0xc94000/max86915@57: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.158382] OF: /dtbo_stubs/stub-soc/i2c@0xc94000/sfh7832@5b: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.158401] OF: /dtbo_stubs/stub-soc/i2c@0xc94000/sfh7832@5b: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.158461] OF: /dtbo_stubs/stub-soc/i2c@0xc94000/pn547@2B: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.158479] OF: /dtbo_stubs/stub-soc/i2c@0xc94000/pn547@2B: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.158497] OF: /dtbo_stubs/stub-soc/i2c@0xc94000/pn547@2B: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.158515] OF: /dtbo_stubs/stub-soc/a2c@8xc94000/pn547@2R: could not get #gpio-cells for /dtro_stubs/sôub-tlmm
+<;>[    0.158624] OF: /dtbo_stubs/stub-soc/i2c@17: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.160060] OF: /dtbo_stubs/stub-soc/qcom,qbt2000: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.160078] OF: /dtbo_stubs/stub-soc/qcom,qbt2000: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.160976] OF: /dtbo_stubs/stub-soc/sec-mst: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.160993] OF: /dtbo_stubs/stub-soc/sec-mst: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<3>[    0.161010] OF: /dtbo_stubs/stub-soc/sec-mst: could not get #gpio-cells for /dtbo_stubs/stub-tlmm
+<6>[    0.168159] HugeTLB: registered 1.00 GiB page size, pre-allocated 0 pages
+<6>[    0.168177] HugeTLB: 0 KiB vmemmap can be freed for a 1.00 GiB page
+<6>[    0.168185] HugeTLB: registered 32.0 MiB page size, pre-allocated 0 pages
+<6>[    0.168192] HugeTLB: 0 KiB vmemmap can be freed for a 32.0 MiB page
+<6>[    0.168200] HugeTLB: registered 2.00 MiB page size, pre-allocated 0 pages
+<6>[    0.168205] HugeTLB: 0 KiB vmemmap can be freed for a 2.00 MiB page
+<6>[    0.168212] HugeTLB: registered 64.0 KiB page size, pre-allocated 0 pages
+<6>[    0.168219] HugeTLB: 0 KiB vmemmap can be freed for a 64.0 KiB page
+<6>[    0.173285] iommu: Default domain type: Translated
+<6>[    0.173299] iommu: DMA domain TLB invalidation policy: strict mode
+<5>[    0.173797] SCSI subsystem initialized
+<7>[    0.173887] libata version 3.00 loaded.
+<6>[    0.174077] usbcore: registered new interface driver usbfs
+<6>[    0.174101] usbcore: registered new interface driver hub
+<6>[    0.174121] usbcore: registered new device driver usb
+<6>[    0.174627] pps_core: LinuxPPS API ver. 1 registered
+<6>[    0.174633] pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+<6>[    0.174642] PTP clock support registered
+<6>[    0.174703] EDAC MC: Ver: 3.0.0
+<6>[    0.175443] scmi_core: SCMI protocol bus registered
+<6>[    0.175512] qcom_scm firmware:scm: SHM Bridge not supported
+<6>[    0.175559] qcom_scm: convention: smc arm 64
+<6>[    0.175809] qcom_scm firmware:scm: qseecom: found qseecom with version 0x1400000
+<6>[    0.175829] qcom_scm firmware:scm: qseecom: untested machine, skipping
+<6>[    0.176560] FPGA manager frameworë
+<6>[    0.177235] vgqarb: loaded
+<6>[    0.177712] clocksource: Switched to clocksource arch_sys_counter
+<5>[    0.177873] VFS: Disk quotas tquot_6.&.0
+<6>[    0.177889] VFS: Dquot-cache hash table entries: 512 (order 0, 4096 bytes)
+<6>[    0.182054] NET: Registered PF_INET protocol family
+<6>[    0.182218] IP idents hash table entries: 131072 (order: 8, 1048576 bytes, linear)
+<6>[    0.187023] tcp_listen_portaddr_hash hash table entries: 4096 (order: 4, 65536 bytes, linear)
+<6>[    0.187085] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+<6>[    0.187099] TCP established hash table entries: 65536 (order: 7, 524288 bytes, linear)
+<6>[    0.187311] TCP bind hash table entries: 65536 (order: 9, 2097152 bytes, linear)
+<6>[    0.187861] TCP: Hash tables configured (established 65536 bind 65536)
+<6>[    0.187932] UDP hash table entries: 4096 (order: 6, 262144 bytes, linear)
+<6>[    0.188032] UDP-Lite hash table entries: 4096 (order: 6, 262144 bytes, linear)
+<6>[    0.188201] NET: Registered PF_UNIX/PF_LOCAL protocol family
+<6>[    0.188477] RPC: Registered named UNIX socket transport module.
+<6>[    0.188492] RPC: Registered udp transport module.
+<6>[    0.188498] RPC: Registered tcp transport module.
+<6>[    0.188504] RPC: Registered tcp-with-tls transport module.
+<6>[    0.188510] RPC: Registered tcp NFSv4.1 backchannel transport module.
+<6>[    0.188524] PCI: CLS 0 bytes, default 64
+<6>[    0.189132] kvm [1]: HYP mode not available
+<5>[    0.189781] Initialise system trusted keyrings
+<6>[    0.189883] workingset: timestamp_bits=42 max_order=21 bucket_order=0
+<6>[    0.190108] squashfs: version 4.0 (2009/01/31) Phillip Lougher
+<5>[    0.190263] NFS: Registering the id_resolver key type
+<5>[    0.190277] Key type id_resolver registered
+<5>[    0.190283] Key type id_legacy registered
+<6>[    0.190297] nfs4filelayout_init: NFSv4 File Layout Driver Registering...
+<6>[    0.190304] nfs4flexfilelayout_init: NFSv4 Flexfile Layout Driver Registering...
+<6>[    0.190416] 9p: Installing v9fs 9p2000 file system support
+<5>[    0.228132] Key type asymmetric registered
+<5>[    0.228142] Asymmetric key parser 'x509' registered
+<6>[    0.228183] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 243)
+<6>[    0.228191] io scheduler mq-deadline registered
+<6>[    0.228197] io scheduler kyber registered
+<6>[    0.228227] io scheduler bfq registered
+<6>[    0.237255] ledtrig-cpu: registered to indicate activity on CPUs
+<6>[    0.259580] bob: Setting 3008000-4000000uV
+<6>[    0.259976] smps8: Setting 1352000-1352000uV
+<6>[    0.262875] Serial: 8250/16550 driver, 4 ports, IRQ sharing enabled
+<6>[    0.264804] msm_serial: driver initialized
+<6>[    0.265021] SuperH (H)SCI(F) driver initialized
+<6>[    0.265145] STM32 USART driver initialized
+<5>[    0.267830] arm-smmu 2ca0000.iommu: probing hardware configuration...
+<5>[    0.267844] arm-smmu 2ca0000.iommu: SMMUv2 with:
+<5>[    0.267894] arm-smmu 2ca0000.iommu: 	stage 1 translation
+<5>[    0.267904] arm-smmu 2ca0000.iommu: 	non-coherent table walk
+<5>[    0.267912] arm-smmu 2ca0000.iommu: 	(IDR0.CTTW overridden by FW configuration)
+<5>[    0.267920] arm-smmu 2ca0000.iommu: 	stream matching with 6 register groups
+<5>[    0.267956] arm-smmu 2ca0000.iommu: 	5 context banks (0 stage-2 only)
+<5>[    0.267991] arm-smmu 2ca0000.iommu: 	Supported page sizes: 0x61311000
+<5>[    0.268003] arm-smmu 2ca0000.iommu: 	Stage-1: 48-bit VA -> 48-bit IPA
+<5>[    0.268097] arm-smmu 2ca0000.iommu: 	preserved 0 boot mappings
+<5>[    0.271728] arm-smmu 15000000.iommu: probing hardware configuration...
+<5>[    0.271740] arm-smmu 15000000.iommu: SMMUv2 with:
+<5>[    0.271765] arm-smmu 15000000.iommu: 	stage 1 translation
+<5>[    0.271776] arm-smmu 15000000.iommu: 	coherent table walk
+<5>[    0.271783] arm-smmu 15000000.iommu: 	stream matching with 94 register groups
+<5>[    0.271821] arm-smmu 15000000.iommu: 	57 context banks (0 stage-2 only)
+<5>[    0.273107] arm-smmu 15000000.iommu: 	Supported page sizes: 0x61311000
+<5>[    0.273118] arm-smmu 15000000.iommu: 	Stage-1: 48-bit VA -> 48-bit IPA
+<5>[    0.273181] arm-smmu 15000000.iommu: 	preserved 0 boot mappings
+<6>[    0.273630] platform 8c0000.geniqup: Adding to iommu group 0
+<6>[    0.274127] platform 1dc4000.dma-controller: Adding to iommu group 1
+<6>[    0.274443] platform 1dfa000.crypto: Adding to iommu group 1
+<6>[    0.275097] amba 6048000.etr: Adding to iommu group 2
+<6>[    0.279893] loop: module loaded
+<6>[    0.280626] megasas: 07.734.00.00-rc1
+<6>[    0.283417] spmi_pmic_arb c440000.spmi: PMIC arbiter version v5 (0x50000000)
+<3>[    0.283939] arm-smmu 15000000.iommu: Unhandled context fault: fsr=0x402, iova=0x9c600700, fsynr=0x3f0020, cbfrsynra=0xc20, cb=2
+<3>[    0.283955] arm-smmu 15000000.iommu: FSR    = 00000402 [Format=2 TF], SID=0xc20
+<3>[    0.283966] arm-smmu 15000000.iommu: FSYNR0 = 003f0020 [S1CBNDX=63 PNU PLVL=0]
+<3>[    0.283992] arm-smmu 15000000.iommu: Unhandled context fault: fsr=0x402, iova=0x9c603d00, fsynr=0x3f0020, cbfrsynra=0xc20, cb=2
+<3>[    0.284002] arm-smmu 15000000.iommu: FSR    = 00000402 [Format=2 TF], SID=0xc20
+<3>[    0.284012] arm-smmu 15000000.iommu: FSYNR0 = 003f0020 [S1CBNDX=63 PNU PLVL=0]
+<3>[    0.284032] arm-smmu 15000000.iommu: Unhandled context fault: fsr=0x402, iova=0x9c605600, fsynr=0x3f0020, cbfrsynra=0xc20, cb=2
+<3>[    0.284042] arm-smmu 15000000.iommu: FSR    = 00000402 [Format=2 TF], SID=0xc20
+<3>[    0.284053] arm-smmu 15000000.iommu: FSYNR0 = 003f0020 [S1CBNDX=63 PNU PLVL=0]
+<3>[    0.284075] arm-smmu 15000000.iommu: Unhandled context fault: fsr=0x402, iova=0x9c60e400, fsynr=0x3f0020, cbfrsynra=0xc20, cb=2
+<3>[    0.284085] arm-smmu 15000000.iommu: FSR    = 00000402 [Format=2 TF], SID=0xc20
+<3>[    0.284096] arm-smmu 15000000.iommu: FSYNR0 = 003f0020 [S1CBNDX=63 PNU PLVL=0]
+<3>[    0.284115] arm-smmu 15000000.iommu: Unhandled context fault: fsr=0x402, iova=0x9c609040, fsynr=0x3f0020, cbfrsynra=0x800, cb=2
+<3>[    0.284125] arm-smmu 15000000.iommu: FSR    = 00000402 [Format=2 TF], SID=0x800
+<3>[    0.284136] arm-smmu 15000000.iommu: FSYNR0 = 003f0020 [S1CBNDX=63 PNU PLVL=0]
+<3>[    0.284156] arm-smmu 15000000.iommu: Unhandled context fault: fsr=0x402, iova=0x9c611300, fsynr=0x3f0020, cbfrsynra=0x800, ób=2
+<3>[    0.2x4166] arm-smmu 15000000.iommu: FSR    = 00000402 [Format=2 TF], SID=0x800
+<3>[    0.284176] arm-smmu 15000000.iommu: FSYNR0 = 003f0020 [S1CBNDX=63 PNU PLVL=0]
+<3>[    0.284195] arm-smmu 15000000.iommu: Unhandled context fault: fsr=0x402, iova=0x9c612a00, fsynr=0x3f0020, cbfrsynra=0x800, cb=2
+<3>[    0.284206] arm-smmu 15000000.iommu: FSR    = 00000402 [Format=2 TF], SID=0x800
+<3>[    0.284216] arm-smmu 15000000.iommu: FSYNR0 = 003f0020 [S1CBNDX=63 PNU PLVL=0]
+<3>[    0.284235] arm-smmu 15000000.iommu: Unhandled context fault: fsr=0x402, iova=0x9c60d600, fsynr=0x3f0020, cbfrsynra=0xc20, cb=2
+<3>[    0.284245] arm-smmu 15000000.iommu: FSR    = 00000402 [Format=2 TF], SID=0xc20
+<3>[    0.284255] arm-smmu 15000000.iommu: FSYNR0 = 003f0020 [S1CBNDX=63 PNU PLVL=0]
+<3>[    0.284277] arm-smmu 15000000.iommu: Unhandled context fault: fsr=0x402, iova=0x9c615900, fsynr=0x3f0020, cbfrsynra=0x800, cb=2
+<3>[    0.284287] arm-smmu 15000000.iommu: FSR    = 00000402 [Format=2 TF], SID=0x800
+<3>[    0.284297] arm-smmu 15000000.iommu: FSYNR0 = 003f0020 [S1CBNDX=63 PNU PLVL=0]
+<3>[    0.284319] arm-smmu 15000000.iommu: Unhandled context fault: fsr=0x402, iova=0x9c610600, fsynr=0x3f0020, cbfrsynra=0xc20, cb=2
+<3>[    0.284330] arm-smmu 15000000.iommu: FSR    = 00000402 [Format=2 TF], SID=0xc20
+<3>[    0.284340] arm-smmu 15000000.iommu: FSYNR0 = 003f0020 [S1CBNDX=63 PNU PLVL=0]
+<6>[    0.297791] tun: Universal TUN/TAP device driver, 1.6
+<6>[    0.298579] thunder_xcv, ver 1.0
+<6>[    0.298612] thunder_bgx, ver 1.0
+<6>[    0.298641] nicpf, ver 1.0
+<6>[    0.299671] e1000: Intel(R) PRO/1000 Network Driver
+<6>[    0.299679] e1000: Copyright (c) 1999-2006 Intel Corporation.
+<6>[    0.299704] e1000e: Intel(R) PRO/1000 Network Driver
+<6>[    0.299709] e1000e: Copyright(c) 1999 - 2015 Intel Corporation.
+<6>[    0.299735] igb: Intel(R) Gigabit Ethernet Network Driver
+<6>[    0.299742] igb: Copyright (c) 2007-2014 Intel Corporation.
+<6>[    0.299765] igbvf: Intel(R) Gigabit Virtual Function Network Driver
+<6>[    0.299771] igbvf: Copyright (c) 2009 - 2012 Intel Corporation.
+<6>[    0.300568] sky2: driver version 1.30
+<6>[    0.302713] VFIO - User Level meta-driver version: 0.3
+<6>[    0.305894] usbcore: registered new interface driver usb-storage
+<6>[    0.316212] i2c_dev: i2c /dev entries driver
+<6>[    0.334779] sdhci: Secure Digital Host Controller Interface driver
+<6>[    0.334794] sdhci: Copyright(c) Pierre Ossman
+<6>[    0.335269] Synopsys Designware Multimedia Card Interface Driver
+<6>[    0.335898] sdhci-pltfm: SDHCI platform and OF driver helper
+<6>[    0.338772] clocksource: arch_mmio_counter: mask: 0xffffffffffffff max_cycles: 0x46d987e47, max_idle_ns: 440795202767 ns
+<6>[    0.338790] arch-timer-mmio 17c20000.timer: mmio timer running at 19.20MHz (virt)
+<6>[    0.339835] usbcore: registered new interface driver usbhid
+<6>[    0.339846] usbhid: USB HID core driver
+<6>[    0.346176] hw perfevents: enabled with armv8_pmuv3 PMU driver, 7 (0,8000003f) counters available
+<6>[    0.395403] NET: Registered PF_PACKET protocol family
+<6>[    0.395472] 9pnet: Installing 9P2000 support
+<5>[    0.395510] Key type dns_resolver registered
+<6>[    0.402289] registered taskstats version 1
+<5>[    0.402424] Loading compiled-in X.509 certificates
+<6>[    0.408073] Demotion targets for Node 0: null
+<6>[    0.430497] geni_i2c 890000.i2c: Bus frequency not specified, default to 100kHz.
+<6>[    0.446890] smps5: Setting 1904000-2000000uV
+<6>[    0.448474] smps6: Setting 920000-1128000uV
+<6>[    0.449768] ldo2: Setting 3072000-3072000uV
+<6>[    0.450007] platform a600000.usb: Adding to iommu group 3
+<6>[    0.452042] ldo5z Qetting ¸80000-880000uV
+<6>[    0.454185] ldo12: Setting 1800000-1800000uV
+<4>[    0.524767] clk: Not disabling unused clocks
+<4>[    0.524786] PM: genpd: Not disabling unused power domains
+<3>[    0.524878] Warning: unable to open an initial console.
+<6>[    0.528935] Freeing unused kernel memory: 12288K
+<6>[    0.529044] Run /init as init process
+<7>[    0.529051]   with arguments:
+<7>[    0.529056]     /init
+<7>[    0.529060]     and
+<7>[    0.529066]   with environment:
+<7>[    0.529071]     HOME=/
+<7>[    0.529076]     TERM=linux
+<7>[    0.529081]     lcd_id=0xA10013
+<7>[    0.529087]     ccic_info=1
+<7>[    0.529092]     fg_reset=0
+<7>[    0.529097]     sec_log=0x200000@0xC1600000
+<7>[    0.529103]     sec_dbg=0x1FF000@0xC1400000
+<7>[    0.529107]     sec_dbg_ex_info=0x1000@0xC15FF000
+<7>[    0.529113]     signoff=0x7277
+<3>[    0.529333] Failed to execute /init (error -40)
+<6>[    0.529345] Run /init as init process
+<7>[    0.529350]   with arguments:
+<7>[    0.529355]     /init
+<7>[    0.529360]     and
+<7>[    0.529365]   with environment:
+<7>[    0.529371]     HOME=/
+<7>[    0.529376]     TERM=linux
+<7>[    0.529381]     lcd_id=0xA10013
+<7>[    0.529387]     ccic_info=1
+<7>[    0.529392]     fg_reset=0
+<7>[    0.529397]     sec_log=0x200000@0xC1600000
+<7>[    0.529403]     sec_dbg=0x1FF000@0xC1400000
+<7>[    0.529408]     sec_dbg_ex_info=0x1000@0xC15FF000
+<7>[    0.529414]     signoff=0x7277
+<0>[    0.529508] Kernel panic - not syncing: Requested init /init failed (error -40).
+<4>[    0.529518] CPU: 6 UID: 0 PID: 1 Comm: swapper/0 Not tainted 6.18.0-beyond1qlte-dirty #10 PREEMPT 
+<4>[    0.529531] Hardware name: Samsung BEYOND1Q CHNHK PROJECT Rev17 (DT)
+<4>[    0.529539] Call trace:
+<4>[    0.529544]  show_stack+0x18/0x24 (C)
+<4>[    0.529561]  dump_stack_lvl+0x34/0x8c
+<4>[    0.529577]  dump_stack+0x18/0x24
+<4>[    0.529587]  vpanic+0x318/0x350
+<4>[    0.529605]  nmi_panic+0x0/0x64
+<4>[    0.529618]  kernel_init+0xcc/0x1d8
+<4>[    0.529635]  ret_from_fork+0x10/0x20
+<2>[    0.529649] SMP: stopping secondary CPUs
+<0>[    0.530130] Kernel Offset: disabled
+<0>[    0.530135] CPU features: 0x080000,00426800,40046281,0400720b
+<0>[    0.530144] Memory Limit: none

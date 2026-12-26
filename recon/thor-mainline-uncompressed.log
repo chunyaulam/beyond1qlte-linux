@@ -1,0 +1,115 @@
+
+[DRIVER] Step 1: waiting for initial shell> prompt
+Welcome to Thor Shell v1.1.0!
+Successfully loaded "usb.ids" from cache.
+                                                    
+⣷ Please be patient, loading device name database...
+                                                    Type "help" for list of commands.
+To start off, type "connect" to initiate a connection.
+~~~~~~~~ Platform specific notes ~~~~~~~~
+You have to run Thor as root or edit udev rules as follows:
+1) create and open /etc/udev/rules.d/51-android.rules in an editor
+2) enter SUBSYSTEM=="usb", ATTR{idVendor}=="04e8", MODE="0666", GROUP="YourUserGroupHere"
+Additionally, you may have to disable the cdc_acm kernel module:
+1) To temporarily unload, run "sudo modprobe -r cdc_acm"
+2) To disable it, run "echo 'blacklist cdc_acm' | sudo tee -a /etc/modprobe.d/cdc_acm-blacklist.conf"
+shell> 
+[DRIVER] Step 2: waiting for device selection prompt
+connect
+Choose a device to connect to:                              
+                                                            
+> GT-I9100 Phone [Galaxy S II] (Download mode) (ID 002:005) 
+  Cancel operation                                          Choose a device to connect to:                              
+                                                            
+> GT-I9100 Phone [Galaxy S II] (Download mode) (ID 002:005) 
+  Cancel operation                                          
+[DRIVER] Selecting first device line: > GT-I9100 Phone [Galaxy S II] (Download mode) (ID 002:005)
+
+[DRIVER] Step 3: waiting for connection success and shell>
+Successfully connected to the device!
+Now run "begin" with the protocol you need.
+shell> 
+[DRIVER] Step 4: waiting for Odin session success and shell>
+begin odin
+[06:26:56 INF] Unknown2 is not zero: 80
+[06:26:56 INF] Please contact me (TheAirBlow) about this in XDA DMs!
+[06:26:56 INF] If you would cooperate, we could uncover hidden features!
+Successfully began an Odin session!
+shell> 
+[DRIVER] Step 5: waiting for partition MultiSelectionPrompt
+flashTar /home/user/mainline-boot-uncompressed
+Choose what partitions to flash from mainline-boot-uncompressed.tar:
+                                                                    
+> [ ] boot.img (BOOT)                                               
+                                                                    
+(Press <space> to select, <enter> to accept)                        Choose what partitions to flash from mainline-boot-uncompressed.tar:
+                                                                    
+> [ ] boot.img (BOOT)                                               
+                                                                    
+(Press <space> to select, <enter> to accept)                        
+[DRIVER] Detected 1 unique selectable image lines:
+  - > [ ] boot.img (BOOT)
+Choose what partitions to flash from mainline-boot-uncompressed.tar:
+                                                                    
+> [X] boot.img (BOOT)                                               
+                                                                    
+(Press <space> to select, <enter> to accept)                        
+[DRIVER] Step 6: waiting for confirmation prompt
+You chose to flash 1 partitions in total:
+boot.img from mainline-boot-uncompressed.tar on partition BOOT
+Are you absolutely sure you want to flash those? [y/n] (n): 
+[DRIVER] Summary before confirm:
+You chose to flash 1 partitions in total:
+boot.img from mainline-boot-uncompressed.tar on partition BOOT
+Are you absolutely sure you want to flash those? [y/n] (n): 
+
+[DRIVER] SAFETY CHECK PASSED (images=['boot.img']). Confirming flash with 'y'
+
+[DRIVER] Step 7: waiting for flashing to complete and shell> prompt
+y
+                                                                                                           
+Sending flash sequence 1 / 2 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   4% 24.9 MiB/s 2.0/48.5 MiB 00:00:01
+                                                                                                                                                                                                                      
+Sending flash sequence 1 / 2 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  10% 29.8 MiB/s 5.0/48.5 MiB 00:00:01
+                                                                                                                                                                                                                      
+Sending flash sequence 1 / 2 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  18% 30.8 MiB/s 9.0/48.5 MiB 00:00:01
+                                                                                                                                                                                                                       
+Sending flash sequence 1 / 2 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  24% 31.3 MiB/s 12.0/48.5 MiB 00:00:01
+                                                                                                                                                                                                                        
+Sending flash sequence 1 / 2 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  32% 31.8 MiB/s 16.0/48.5 MiB 00:00:01
+                                                                                                                                                                                                                        
+Sending flash sequence 1 / 2 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  39% 32.0 MiB/s 19.0/48.5 MiB 00:00:00
+                                                                                                                                                                                                                        
+Sending flash sequence 1 / 2 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  47% 32.2 MiB/s 23.0/48.5 MiB 00:00:00
+                                                                                                                                                                                                                        
+Sending flash sequence 1 / 2 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  53% 32.3 MiB/s 26.0/48.5 MiB 00:00:00
+                                                                                                                                                                                                                             
+Flashing sequence 1 / 2 onto BOOT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  61% 32.4 MiB/s 30.0/48.5 MiB 00:00:00
+                                                                                                                                                                                                                                  
+Sending flash sequence 2 / 2 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  63% 30.5 MiB/s 31.0/48.5 MiB 00:00:00     
+                                                                                                                                                                                                                                  
+Sending flash sequence 2 / 2 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  70% 30.7 MiB/s 34.0/48.5 MiB 00:00:00     
+                                                                                                                                                                                                                                  
+Sending flash sequence 2 / 2 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  78% 30.9 MiB/s 38.0/48.5 MiB 00:00:00     
+                                                                                                                                                                                                                                  
+Sending flash sequence 2 / 2 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  84% 31.1 MiB/s 41.0/48.5 MiB 00:00:00     
+                                                                                                                                                                                                                                  
+Sending flash sequence 2 / 2 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  92% 31.3 MiB/s 45.0/48.5 MiB 00:00:00     
+                                                                                                                                                                                                                                  
+Sending flash sequence 2 / 2 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  98% 31.4 MiB/s 48.0/48.5 MiB 00:00:00     
+                                                                                                                                                                                                                                  
+Flashing sequence 2 / 2 onto BOOT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100%  48.5 MiB 00:00:00               
+                                                                                                                 
+shell> 
+[DRIVER] UNCOMPRESSED_IMG boot.img flashed cleanly!
+
+[DRIVER] Step 8: reboot normal
+reboot normal
+~~~~~~~^
+EndSession received 0xFF (code 0xFFFFFFFB)
+shell> 
+[DRIVER] Step 9: exiting thor
+exit
+Goodbye!
+
+[DRIVER] ALL DONE SUCCESSFULLY

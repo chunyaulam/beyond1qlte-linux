@@ -1,0 +1,1774 @@
+diff --git a/drivers/mfd/max77705.c b/drivers/mfd/max77705.c
+index e1a9bfd65..a6ff1b539 100644
+--- a/drivers/mfd/max77705.c
++++ b/drivers/mfd/max77705.c
+@@ -15,9 +15,23 @@
+ #include <linux/regmap.h>
+ #include <linux/of.h>
+ 
++/*
++ * Sub-IRQ indices inside the PMIC's regmap irq domain (see max77705_irqs[]
++ * below).  The charger cell needs one so that devm_mfd_add_devices() turns
++ * it into a platform IRQ resource, which platform_get_irq() in the charger
++ * driver can pick up.  Without it the charger driver gets -ENXIO from
++ * platform_get_irq() and fails to probe.
++ */
++#define MAX77705_IRQ_CHG_IDX	0
++
++static struct resource max77705_charger_resources[] = {
++	DEFINE_RES_IRQ_NAMED(MAX77705_IRQ_CHG_IDX, "max77705-chg"),
++};
++
+ static struct mfd_cell max77705_devs[] = {
+ 	MFD_CELL_OF("max77705-rgb", NULL, NULL, 0, 0, "maxim,max77705-rgb"),
+-	MFD_CELL_OF("max77705-charger", NULL, NULL, 0, 0, "maxim,max77705-charger"),
++	MFD_CELL_OF("max77705-charger", max77705_charger_resources, NULL, 0, 0,
++		    "maxim,max77705-charger"),
+ 	MFD_CELL_OF("max77705-haptic", NULL, NULL, 0, 0, "maxim,max77705-haptic"),
+ };
+ 
+@@ -86,6 +100,7 @@ static int max77705_i2c_probe(struct i2c_client *i2c)
+ 	struct irq_domain *domain;
+ 	enum max77705_hw_rev pmic_rev;
+ 	unsigned int pmic_rev_value;
++	unsigned int pmic_id;
+ 	int ret;
+ 
+ 	max77705 = devm_kzalloc(dev, sizeof(*max77705), GFP_KERNEL);
+@@ -104,13 +119,56 @@ static int max77705_i2c_probe(struct i2c_client *i2c)
+ 	if (ret < 0)
+ 		return -ENODEV;
+ 
++	/*
++	 * Silicon revision check.
++	 *
++	 * The original upstream check only allowed PASS3, which is the revision
++	 * found on the reference boards this driver was developed for.  The
++	 * Samsung Galaxy S10+ (SM-G9750 / beyond2q) ships a different silicon
++	 * revision and would be rejected here.
++	 *
++	 * Downstream's table (drivers/mfd/max77705.c in the Samsung tree) lists
++	 * every known (pmic_id, revision) pair:
++	 *
++	 *	{ 0x05, 0x3, 0x3 }	MD05 PASS3
++	 *	{ 0x05, 0x4, 0x4 }	MD05 PASS4
++	 *	{ 0x15, 0x2, 0x5 }	MD15 PASS2	<- beyond2q
++	 *
++	 * beyond2q reads back PMICID1=0x15, PMICREV=0x2, i.e. "MD15 PASS2".
++	 * Accept the whole downstream whitelist instead of PASS3 only, and warn
++	 * (rather than fail) on unknown revisions so new silicon still probes.
++	 */
++	ret = regmap_read(max77705->regmap, MAX77705_PMIC_REG_PMICID1, &pmic_id);
++	if (ret < 0)
++		return -ENODEV;
++
+ 	pmic_rev = pmic_rev_value & MAX77705_REVISION_MASK;
+-	if (pmic_rev != MAX77705_PASS3)
+-		return dev_err_probe(dev, -ENODEV, "Rev.0x%x is not tested\n", pmic_rev);
++
++	if (!(pmic_id == 0x05 && (pmic_rev == 0x3 || pmic_rev == 0x4)) &&
++	    !(pmic_id == 0x15 && pmic_rev == 0x2))
++		dev_warn(dev, "Untested silicon: PMICID1=0x%02x REV=0x%x\n",
++			 pmic_id, pmic_rev);
++	else
++		dev_info(dev, "PMICID1=0x%02x REV=0x%x\n", pmic_id, pmic_rev);
+ 
+ 	/* Active Discharge Enable */
+ 	regmap_update_bits(max77705->regmap, MAX77705_PMIC_REG_MAINCTRL1, 1, 1);
+ 
++	/*
++	 * 先把所有 SRC 源 mask 掉，让 IRQ 线保持释放。
++	 *
++	 * 否则在 charger 驱动加载之前（systemd 里晚 ~5s），CHG_INT(0x69:0xB0)
++	 * 里的 pending 位会把 SRC bit0 一直拉起 —— regmap-irq 只 ack
++	 * "status & ~mask" 里未 mask 的那几位，CHG 子中断没人清就永远重新拉起，
++	 * 于是电平中断风暴，内核 100000 次后直接
++	 *   "irq 151: nobody cared" + Disabling IRQ #151
++	 * 之后所有子设备都收不到中断（实测 2026-10-23）。
++	 *
++	 * charger 在 probe 末尾清完 CHG_INT 之后，会单独把 bit0 放开。
++	 */
++	regmap_update_bits(max77705->regmap, MAX77705_PMIC_REG_INTSRC_MASK,
++			   MAX77705_SRC_IRQ_ALL, MAX77705_SRC_IRQ_ALL);
++
+ 	ret = devm_regmap_add_irq_chip(dev, max77705->regmap,
+ 					i2c->irq,
+ 					IRQF_ONESHOT, 0,
+@@ -119,6 +177,20 @@ static int max77705_i2c_probe(struct i2c_client *i2c)
+ 	if (ret)
+ 		return dev_err_probe(dev, ret, "Failed to add IRQ chip\n");
+ 
++	/*
++	 * 这块板子的 MAX77705 中断线不可用：
++	 *   - DTS 里配的是 pm8150l GPIO11 + IRQ_TYPE_LEVEL_LOW
++	 *   - 但实测该线**常低**（SRC 寄存器 0x22 读出来是 0x00，没有任何
++	 *     pending 源，IRQ 却以 ~1100 次/秒的速度进来），内核到 100000 次
++	 *     就 "irq N: nobody cared" 直接禁用
++	 *   - 把它从 LEVEL 改成 EDGE 也只是把风暴变成"丢事件"，并没有修好
++	 *
++	 * 所以这里**主动关掉中断**，改由 charger 驱动每 10s 轮询并
++	 * power_supply_changed()，用户态照样能收到 uevent。
++	 * regmap irq chip 仍然注册着（子设备的 resource 依赖这个 domain）。
++	 */
++	disable_irq_nosync(i2c->irq);
++
+ 	domain = regmap_irq_get_domain(irq_data);
+ 
+ 	ret = devm_mfd_add_devices(dev, PLATFORM_DEVID_NONE,
+diff --git a/drivers/power/supply/Kconfig b/drivers/power/supply/Kconfig
+index dca4be23e..7855d1ccc 100644
+--- a/drivers/power/supply/Kconfig
++++ b/drivers/power/supply/Kconfig
+@@ -620,6 +620,15 @@ config CHARGER_MAX77705
+ 	help
+ 	  Say Y to enable support for the Maxim MAX77705 battery charger.
+ 
++config BATTERY_MAX77705
++	tristate "Maxim MAX77705 fuel gauge driver"
++	depends on I2C
++	help
++	  Say Y to enable the read-only fuel gauge for the Maxim MAX77705 PMIC.
++	  Exposes battery voltage / current / temperature / capacity.
++	  The fuel gauge sits on its own I2C address (0x36), not on the PMIC
++	  top address (0x66).
++
+ config CHARGER_MAX77976
+ 	tristate "Maxim MAX77976 battery charger driver"
+ 	depends on I2C
+diff --git a/drivers/power/supply/Makefile b/drivers/power/supply/Makefile
+index 99a820d38..45fde25cd 100644
+--- a/drivers/power/supply/Makefile
++++ b/drivers/power/supply/Makefile
+@@ -84,6 +84,7 @@ obj-$(CONFIG_CHARGER_DETECTOR_MAX14656)	+= max14656_charger_detector.o
+ obj-$(CONFIG_CHARGER_MAX77650)	+= max77650-charger.o
+ obj-$(CONFIG_CHARGER_MAX77693)	+= max77693_charger.o
+ obj-$(CONFIG_CHARGER_MAX77705)	+= max77705_charger.o
++obj-$(CONFIG_BATTERY_MAX77705)	+= max77705_fuelgauge.o
+ obj-$(CONFIG_CHARGER_MAX77976)	+= max77976_charger.o
+ obj-$(CONFIG_CHARGER_MAX8971)	+= max8971_charger.o
+ obj-$(CONFIG_CHARGER_MAX8997)	+= max8997_charger.o
+diff --git a/drivers/power/supply/max77705_charger.c b/drivers/power/supply/max77705_charger.c
+index b1a227bf7..dba7364dd 100644
+--- a/drivers/power/supply/max77705_charger.c
++++ b/drivers/power/supply/max77705_charger.c
+@@ -11,12 +11,30 @@
+ #include <linux/i2c.h>
+ #include <linux/interrupt.h>
+ #include <linux/mfd/max77693-common.h>
++#include <linux/of_irq.h>
+ #include <linux/mfd/max77705-private.h>
+ #include <linux/power/max77705_charger.h>
+ #include <linux/module.h>
+ #include <linux/platform_device.h>
+ #include <linux/power_supply.h>
+ #include <linux/regmap.h>
++#include <linux/regulator/driver.h>
++#include <linux/regulator/machine.h>
++#include <linux/string.h>
++#include <linux/sysfs.h>
++
++/*
++ * MAX77705 是**多 I2C 地址**器件，充电器 bank（0xB0..0xC6）不在 PMIC top 的
++ * 0x66 上，而在独立地址 0x69 上。stock 的定义（drivers/mfd/max77705.c）：
++ *   I2C_ADDR_PMIC  = 0xCC >> 1 = 0x66    PMIC top   0x00..0x51
++ *   I2C_ADDR_MUIC  = 0x4A >> 1 = 0x25    MUIC
++ *   I2C_ADDR_CHG   = 0xD2 >> 1 = 0x69    Charger    0xB0..0xC6
++ *   I2C_ADDR_FG    = 0x6C >> 1 = 0x36    FuelGauge
++ *   I2C_ADDR_DEBUG = 0xC4 >> 1 = 0x62
++ * 在 0x66 上读 0xB0+ 会得到全 0xFF（不存在），写进去则静默无效 —— 这就是
++ * 之前"充电属性全是 3.15A/3.2A/4.79V 且写不进去、中断风暴"的根因。
++ */
++#define MAX77705_CHG_I2C_ADDR	0x69
+ 
+ static const char *max77705_charger_model		= "max77705";
+ static const char *max77705_charger_manufacturer	= "Maxim Integrated";
+@@ -28,6 +46,9 @@ static const struct regmap_config max77705_chg_regmap_config = {
+ 	.max_register = MAX77705_CHG_REG_SAFEOUT_CTRL,
+ };
+ 
++static void max77705_apply_charge_limit(struct max77705_charger_data *chg,
++					bool from_user);
++
+ static enum power_supply_property max77705_charger_props[] = {
+ 	POWER_SUPPLY_PROP_ONLINE,
+ 	POWER_SUPPLY_PROP_PRESENT,
+@@ -38,11 +59,138 @@ static enum power_supply_property max77705_charger_props[] = {
+ 	POWER_SUPPLY_PROP_CONSTANT_CHARGE_VOLTAGE,
+ 	POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT,
+ 	POWER_SUPPLY_PROP_INPUT_CURRENT_LIMIT,
++	POWER_SUPPLY_PROP_CHARGE_CONTROL_START_THRESHOLD,
++	POWER_SUPPLY_PROP_CHARGE_CONTROL_END_THRESHOLD,
++	/* 输入侧瞬时值：从 fuel gauge 的 VBYP/IIN 寄存器转发（UPower 认这三项） */
++	POWER_SUPPLY_PROP_VOLTAGE_NOW,
++	POWER_SUPPLY_PROP_CURRENT_NOW,
++	POWER_SUPPLY_PROP_POWER_NOW,
++	/* get_property 里早就实现了，之前漏进 props 导致 sysfs 里看不见 */
++	POWER_SUPPLY_PROP_MODEL_NAME,
++	POWER_SUPPLY_PROP_MANUFACTURER,
+ };
+ 
++/*
++ * 私有 device attribute：标准 power_supply ABI 没有"充电器状态寄存器"这类量。
++ * stock 的 CHARGE_NOW(字符串 CC/CV/EOC/DONE)、CHIP_ID、WDT_STATUS、
++ * CHARGE_BOOST 都走 POWER_SUPPLY_EXT_PROP_*；主线没有 EXT 通道，这里全部
++ * 亮成只读 sysfs 文件，便于无屏设备排障。
++ *
++ * 单位/含义：
++ *   int_ok / details_00 / details_01 / details_02 / cnfg_00 / cnfg_02 /
++ *   cnfg_04 / cnfg_09                 —— 原始寄存器值（0x%02x，charger bank 0xB0..）
++ *   charge_stage                     —— CC / CV / EOC / DONE / NONE / PREQUAL
++ *   charge_enabled                   —— CHG_CNFG_00 MODE 的 CHG 位（0/1）
++ *   otg_enabled                      —— MODE 的 OTG|BOOST 位（0/1）
++ */
++/* stock max77705_charger.c:1347-1367：DETAILS_01 低 4 bit 的阶段编码。
++ * 只定义 0x01..0x04，其余（含 0x00）都报 NONE，不臆造含义。 */
++static const char *const chg_stage_names[] = {
++	"NONE", "CC", "CV", "EOC", "DONE",
++};
++
++static ssize_t chg_attr_show(struct device *dev, struct device_attribute *attr,
++			     char *buf)
++{
++	struct power_supply *psy = dev_get_drvdata(dev);
++	struct max77705_charger_data *chg = power_supply_get_drvdata(psy);
++	const char *name = attr->attr.name;
++	unsigned int v = 0;
++	int ret = 0;
++
++	if (!strcmp(name, "int_ok"))
++		ret = regmap_read(chg->regmap, MAX77705_CHG_REG_INT_OK, &v);
++	else if (!strcmp(name, "details_00"))
++		ret = regmap_read(chg->regmap, MAX77705_CHG_REG_DETAILS_00, &v);
++	else if (!strcmp(name, "details_01"))
++		ret = regmap_read(chg->regmap, MAX77705_CHG_REG_DETAILS_01, &v);
++	else if (!strcmp(name, "details_02"))
++		ret = regmap_read(chg->regmap, MAX77705_CHG_REG_DETAILS_02, &v);
++	else if (!strcmp(name, "cnfg_00"))
++		ret = regmap_read(chg->regmap, MAX77705_CHG_REG_CNFG_00, &v);
++	else if (!strcmp(name, "cnfg_02"))
++		ret = regmap_read(chg->regmap, MAX77705_CHG_REG_CNFG_02, &v);
++	else if (!strcmp(name, "cnfg_04"))
++		ret = regmap_read(chg->regmap, MAX77705_CHG_REG_CNFG_04, &v);
++	else if (!strcmp(name, "cnfg_09"))
++		ret = regmap_read(chg->regmap, MAX77705_CHG_REG_CNFG_09, &v);
++	else if (!strcmp(name, "charge_stage")) {
++		ret = regmap_read(chg->regmap, MAX77705_CHG_REG_DETAILS_01, &v);
++		if (!ret) {
++			unsigned int stage = (v & MAX77705_CHG_DTLS) >>
++					     MAX77705_CHG_DTLS_SHIFT;
++
++			return sysfs_emit(buf, "%s\n",
++				stage < ARRAY_SIZE(chg_stage_names) ?
++				chg_stage_names[stage] : "NONE");
++		}
++	} else if (!strcmp(name, "charge_enabled") ||
++		   !strcmp(name, "otg_enabled")) {
++		ret = regmap_read(chg->regmap, MAX77705_CHG_REG_CNFG_00, &v);
++		if (!ret) {
++			unsigned int mode = v & 0x0f;
++			bool otg = !strcmp(name, "otg_enabled");
++
++			return sysfs_emit(buf, "%d\n",
++				otg ? !!(mode & MAX77705_OTG_CTRL) :
++				      !!(mode & MAX77705_CHG_MASK));
++		}
++	} else
++		return -EINVAL;
++
++	if (ret)
++		return ret;
++	return sysfs_emit(buf, "0x%02x\n", v & 0xff);
++}
++
++/* 所有属性共用 chg_attr_show，用 __ATTR 显式指定 show。 */
++#define CHG_ATTR(name)	struct device_attribute dev_attr_##name = \
++	__ATTR(name, 0444, chg_attr_show, NULL)
++
++static CHG_ATTR(int_ok);
++static CHG_ATTR(details_00);
++static CHG_ATTR(details_01);
++static CHG_ATTR(details_02);
++static CHG_ATTR(cnfg_00);
++static CHG_ATTR(cnfg_02);
++static CHG_ATTR(cnfg_04);
++static CHG_ATTR(cnfg_09);
++static CHG_ATTR(charge_stage);
++static CHG_ATTR(charge_enabled);
++static CHG_ATTR(otg_enabled);
++
++static struct attribute *max77705_chg_attrs[] = {
++	&dev_attr_int_ok.attr,
++	&dev_attr_details_00.attr,
++	&dev_attr_details_01.attr,
++	&dev_attr_details_02.attr,
++	&dev_attr_cnfg_00.attr,
++	&dev_attr_cnfg_02.attr,
++	&dev_attr_cnfg_04.attr,
++	&dev_attr_cnfg_09.attr,
++	&dev_attr_charge_stage.attr,
++	&dev_attr_charge_enabled.attr,
++	&dev_attr_otg_enabled.attr,
++	NULL,
++};
++ATTRIBUTE_GROUPS(max77705_chg);
++
+ static irqreturn_t max77705_chgin_irq(int irq, void *irq_drv_data)
+ {
+ 	struct max77705_charger_data *chg = irq_drv_data;
++	unsigned int int_status = 0;
++
++	/*
++	 * 必须在这里把充电器自己的中断状态清掉（write-1-to-clear）。
++	 * 父设备的 regmap_irq 只 ack 了 PMIC SRC 那一层（0x66:0x22），
++	 * 而 SRC 的 CHG 位是由 0x69:0xB0 里的子中断位驱动的 —— 子位不清，
++	 * SRC 立刻重新拉起，电平触发的 IRQ 就会一直响，最后被内核
++	 * "irq N: nobody cared" 禁用（实测 100001 次后禁用）。
++	 */
++	if (regmap_read(chg->regmap, MAX77705_CHG_REG_INT, &int_status))
++		int_status = 0;
++	if (int_status)
++		regmap_write(chg->regmap, MAX77705_CHG_REG_INT, int_status);
+ 
+ 	queue_work(chg->wqueue, &chg->chgin_work);
+ 
+@@ -60,7 +208,7 @@ static const struct regmap_irq max77705_charger_irqs[] = {
+ 	REGMAP_IRQ_REG_LINE(MAX77705_AICL_I, BITS_PER_BYTE),
+ };
+ 
+-static struct regmap_irq_chip max77705_charger_irq_chip = {
++static const struct regmap_irq_chip max77705_charger_irq_chip = {
+ 	.name			= "max77705-charger",
+ 	.status_base		= MAX77705_CHG_REG_INT,
+ 	.mask_base		= MAX77705_CHG_REG_INT_MASK,
+@@ -69,11 +217,13 @@ static struct regmap_irq_chip max77705_charger_irq_chip = {
+ 	.num_irqs		= ARRAY_SIZE(max77705_charger_irqs),
+ };
+ 
++static int max77705_set_chg_enabled(struct max77705_charger_data *chg, bool on);
++
+ static int max77705_charger_enable(struct max77705_charger_data *chg)
+ {
+ 	int rv;
+ 
+-	rv = regmap_field_write(chg->rfield[MAX77705_CHG_EN], 1);
++	rv = max77705_set_chg_enabled(chg, true);
+ 	if (rv)
+ 		dev_err(chg->dev, "unable to enable the charger: %d\n", rv);
+ 
+@@ -85,7 +235,14 @@ static void max77705_charger_disable(void *data)
+ 	struct max77705_charger_data *chg = data;
+ 	int rv;
+ 
+-	rv = regmap_field_write(chg->rfield[MAX77705_CHG_EN], MAX77705_CHG_DISABLE);
++	/*
++	 * 必须在 devm 释放 chg 之前把轮询 work 停掉：poll_work 每 10 s
++	 * 自续并访问 chg，若资源已释放就会 use-after-free
++	 * （与 venus A102 那个 workqueue UAF 同一形态）。
++	 */
++	cancel_delayed_work_sync(&chg->poll_work);
++
++	rv = max77705_set_chg_enabled(chg, false);
+ 	if (rv)
+ 		dev_err(chg->dev, "unable to disable the charger: %d\n", rv);
+ }
+@@ -140,10 +297,10 @@ static int max77705_check_battery(struct max77705_charger_data *chg, int *val)
+ static int max77705_get_charge_type(struct max77705_charger_data *chg, int *val)
+ {
+ 	struct regmap *regmap = chg->regmap;
+-	unsigned int reg_data, chg_en;
++	unsigned int reg_data;
+ 
+-	regmap_field_read(chg->rfield[MAX77705_CHG_EN], &chg_en);
+-	if (!chg_en) {
++	/* 被 charge_control_end_threshold 主动停掉时没有充电类型 */
++	if (chg->chg_stopped_by_limit) {
+ 		*val = POWER_SUPPLY_CHARGE_TYPE_NONE;
+ 		return 0;
+ 	}
+@@ -168,11 +325,15 @@ static int max77705_get_charge_type(struct max77705_charger_data *chg, int *val)
+ static int max77705_get_status(struct max77705_charger_data *chg, int *val)
+ {
+ 	struct regmap *regmap = chg->regmap;
+-	unsigned int reg_data, chg_en;
++	unsigned int reg_data;
+ 
+-	regmap_field_read(chg->rfield[MAX77705_CHG_EN], &chg_en);
+-	if (!chg_en) {
+-		*val = POWER_SUPPLY_CHARGE_TYPE_NONE;
++	/*
++	 * 被 charge_control_end_threshold 主动停掉时，硬件 CHG_DTLS 会回到
++	 * 0x0，而下面把 0x0 当"充电中"（上游的老约定）。所以这里先用我们
++	 * 自己的标志短路，保证上层看到的是"没在充电"。
++	 */
++	if (chg->chg_stopped_by_limit) {
++		*val = POWER_SUPPLY_STATUS_NOT_CHARGING;
+ 		return 0;
+ 	}
+ 
+@@ -377,11 +538,47 @@ static int max77705_chg_get_property(struct power_supply *psy,
+ 		return max77705_get_input_current(chg, &val->intval);
+ 	case POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT:
+ 		return max77705_get_charge_current(chg, &val->intval);
++	case POWER_SUPPLY_PROP_CHARGE_CONTROL_START_THRESHOLD:
++		val->intval = chg->charge_limit_start;
++		break;
++	case POWER_SUPPLY_PROP_CHARGE_CONTROL_END_THRESHOLD:
++		val->intval = chg->charge_limit;
++		break;
+ 	case POWER_SUPPLY_PROP_CONSTANT_CHARGE_VOLTAGE:
+ 		return max77705_get_float_voltage(chg, &val->intval);
+ 	case POWER_SUPPLY_PROP_VOLTAGE_MAX_DESIGN:
+ 		val->intval = chg->bat_info->voltage_max_design_uv;
+ 		break;
++	/*
++	 * 输入侧瞬时值。MAX77705 充电器芯片本身没有可读 ADC，stock 也是从
++	 * fuel gauge (0x36) 的 VBYP_REG/IIN_REG 取（POWER_SUPPLY_EXT_PROP_
++	 * MEASURE_INPUT）。主线没有 EXT 通道，这里通过导出的 helper 读同一个
++	 * psy，再以标准 power_supply 属性暴露 —— UPower 认这三项。
++	 * battery 没 probe 完时返回 -ENODATA，不让 sysfs 里出现假 0。
++	 */
++	case POWER_SUPPLY_PROP_VOLTAGE_NOW:
++	case POWER_SUPPLY_PROP_CURRENT_NOW:
++	case POWER_SUPPLY_PROP_POWER_NOW: {
++		struct power_supply *fg = power_supply_get_by_name("max77705-battery");
++		int uV = 0, uA = 0, ret;
++
++		if (!fg)
++			return -ENODATA;
++		ret = max77705_fg_get_vbyp(fg, &uV);
++		if (!ret && psp != POWER_SUPPLY_PROP_VOLTAGE_NOW)
++			ret = max77705_fg_get_iin(fg, &uA);
++		power_supply_put(fg);
++		if (ret)
++			return ret;
++
++		if (psp == POWER_SUPPLY_PROP_VOLTAGE_NOW)
++			val->intval = uV;
++		else if (psp == POWER_SUPPLY_PROP_CURRENT_NOW)
++			val->intval = uA;
++		else
++			val->intval = (int)((s64)uV * uA / 1000000);  /* µW */
++		break;
++	}
+ 	case POWER_SUPPLY_PROP_MODEL_NAME:
+ 		val->strval = max77705_charger_model;
+ 		break;
+@@ -416,6 +613,29 @@ static int max77705_set_property(struct power_supply *psy,
+ 					   MAX77705_CURRENT_CHGIN_STEP,
+ 					   val->intval);
+ 		break;
++	case POWER_SUPPLY_PROP_CHARGE_CONTROL_START_THRESHOLD:
++		if (val->intval < 0 || val->intval > 100) {
++			err = -EINVAL;
++			break;
++		}
++		chg->charge_limit_start = val->intval;
++		max77705_apply_charge_limit(chg, true);
++		power_supply_changed(chg->psy_chg);
++		break;
++	case POWER_SUPPLY_PROP_CHARGE_CONTROL_END_THRESHOLD:
++		if (val->intval < 0 || val->intval > 100) {
++			err = -EINVAL;
++			break;
++		}
++		chg->charge_limit = val->intval;
++		/* 改了上限就重新评估一次：0 表示取消限制，立刻恢复充电 */
++		if (!chg->charge_limit && chg->chg_stopped_by_limit) {
++			if (!max77705_set_chg_enabled(chg, true))
++				chg->chg_stopped_by_limit = false;
++		}
++		max77705_apply_charge_limit(chg, true);
++		power_supply_changed(chg->psy_chg);
++		break;
+ 	default:
+ 		err = -EINVAL;
+ 	}
+@@ -429,6 +649,8 @@ static int max77705_property_is_writeable(struct power_supply *psy,
+ 	switch (psp) {
+ 	case POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT:
+ 	case POWER_SUPPLY_PROP_INPUT_CURRENT_LIMIT:
++	case POWER_SUPPLY_PROP_CHARGE_CONTROL_START_THRESHOLD:
++	case POWER_SUPPLY_PROP_CHARGE_CONTROL_END_THRESHOLD:
+ 		return true;
+ 	default:
+ 		return false;
+@@ -445,6 +667,149 @@ static const struct power_supply_desc max77705_charger_psy_desc = {
+ 	.set_property = max77705_set_property,
+ };
+ 
++/*
++ * 10 秒轮询：这块板子的中断线不可用（见 drivers/mfd/max77705.c 的注释），
++ * 靠这个把状态变化推给用户态（power_supply_changed 会发 uevent）。
++ */
++/*
++ * 充电上限（charge_control_end_threshold）
++ *
++ * MAX77705 自己不知道 SOC，所以"充到 60% 就停"只能由软件做：
++ * 每轮轮询读一次电量，到上限就把 CHG_EN 清 0（CHGIN 输入路径关掉，
++ * 设备改为从电池取电），掉到 上限-2% 再打开（迟滞，防止在阈值上抖动）。
++ *
++ * 0 = 不限制（默认），交给硬件充满自停。
++ */
++#define MAX77705_CHARGE_LIMIT_HYST	2
++
++/*
++ * 开关充电：改的是 CHG_CNFG_00 的 MODE[0]（CHG 位），**不是** CNFG_09 bit7。
++ *
++ * 之前用 MAX77705_CHG_EN（CNFG_09 bit7）当开关，实测**完全无效** —— 写进去
++ * 读回是 0，但 CHG_CNFG_00 仍然是 0x05（BUCK|CHG），CHG_DTLS 照样报充电，
++ * 电池一路充到 100%。芯片上真正的充电使能是 CHG_CNFG_00 的 CHG 位
++ * （下游 max77705_chg_set_mode_state(CHG_OFF) 也是改这一位）。
++ *
++ * 关充电时保留 BUCK（0x5 -> 0x4）：MODE=0 会把系统供电也关掉、立刻掉电。
++ */
++static int max77705_set_chg_enabled(struct max77705_charger_data *chg, bool on)
++{
++	unsigned int mode;
++	int rv;
++
++	mutex_lock(&chg->mode_lock);
++
++	rv = regmap_field_read(chg->rfield[MAX77705_MODE], &mode);
++	if (rv)
++		goto out;
++
++	if (on)
++		mode |= MAX77705_CHG_MASK;
++	else {
++		mode &= ~MAX77705_CHG_MASK;
++		if (!(mode & MAX77705_BUCK_MASK))
++			mode |= MAX77705_BUCK_MASK;
++	}
++
++	rv = regmap_field_write(chg->rfield[MAX77705_MODE], mode);
++out:
++	mutex_unlock(&chg->mode_lock);
++	return rv;
++}
++
++static void max77705_apply_charge_limit(struct max77705_charger_data *chg,
++					bool from_user)
++{
++	struct power_supply *bat;
++	union power_supply_propval val;
++	int cap, rv;
++
++	if (!chg->charge_limit)
++		return;
++
++	bat = power_supply_get_by_name("max77705-battery");
++	if (!bat)
++		return;
++	rv = power_supply_get_property(bat, POWER_SUPPLY_PROP_CAPACITY, &val);
++	power_supply_put(bat);
++	if (rv)
++		return;
++	cap = val.intval;
++
++	if (!chg->chg_stopped_by_limit && cap >= chg->charge_limit) {
++		rv = max77705_set_chg_enabled(chg, false);
++		if (!rv) {
++			chg->chg_stopped_by_limit = true;
++			dev_info(chg->dev,
++				 "电量 %d%% >= 上限 %d%%，停止充电\n",
++				 cap, chg->charge_limit);
++		}
++	} else if (chg->chg_stopped_by_limit) {
++		int resume = chg->charge_limit_start;
++
++		/* 没设 start 就退化成 上限-2% */
++		if (resume <= 0)
++			resume = chg->charge_limit - MAX77705_CHARGE_LIMIT_HYST;
++
++		/*
++		 * 用户刚改了上限：只要当前电量还低于新上限就立刻恢复，不走迟滞。
++		 * 否则会出现"把上限从 60 调到 100，电量 99% 却死活不充"——
++		 * 因为 99 仍然 > 恢复点 98。（实测踩到。）
++		 */
++		if (from_user) {
++			if (cap >= chg->charge_limit)
++				return;
++		} else if (cap > resume) {
++			return;
++		}
++
++		rv = max77705_set_chg_enabled(chg, true);
++		if (!rv) {
++			chg->chg_stopped_by_limit = false;
++			dev_info(chg->dev,
++				 "电量 %d%% <= 恢复点 %d%%，恢复充电\n",
++				 cap, resume);
++		}
++	}
++}
++
++static void max77705_poll_work(struct work_struct *work)
++{
++	struct max77705_charger_data *chg =
++		container_of(to_delayed_work(work), struct max77705_charger_data,
++			     poll_work);
++	unsigned int st, ok;
++	bool changed = false;
++
++	/*
++	 * 省电：只在**状态真的变了**的时候才通知上层。
++	 *
++	 * 原来每 10 秒无条件 power_supply_changed()，每次都会唤醒 udev 和
++	 * UPower 并往 userspace 发事件 —— 实测 max77705-charger 的
++	 * wakeup active_count 到了 255，CPU cluster 的 idle 被拒 65497 次。
++	 *
++	 * 现在先读两个"状态类"寄存器（充电状态 + 在线），和上次比；
++	 * 变了才发通知。电量上限逻辑照旧每轮都跑（它本来就要读电量）。
++	 */
++	regmap_read(chg->regmap, MAX77705_CHG_REG_DETAILS_01, &st);
++	regmap_read(chg->regmap, MAX77705_CHG_REG_INT_OK, &ok);
++	st &= MAX77705_CHG_DTLS;
++	ok &= MAX77705_CHGIN_OK;
++
++	if (st != chg->last_status || ok != chg->last_ok) {
++		chg->last_status = st;
++		chg->last_ok = ok;
++		changed = true;
++	}
++
++	max77705_apply_charge_limit(chg, false);
++
++	if (changed)
++		power_supply_changed(chg->psy_chg);
++
++	schedule_delayed_work(&chg->poll_work, 10 * HZ);
++}
++
+ static void max77705_chgin_isr_work(struct work_struct *work)
+ {
+ 	struct max77705_charger_data *chg =
+@@ -563,26 +928,319 @@ static int max77705_charger_initialize(struct max77705_charger_data *chg)
+ 
+ }
+ 
+-static int max77705_charger_probe(struct i2c_client *i2c)
++/*
++ * ============================ OTG VBUS boost ============================
++ *
++ * OTG(host) 模式要给外设供 5V，靠 MAX77705 内部的 boost。开关就是
++ * CHG_CNFG_00（charger bank i2c 0x69 上的 0xB8）的 MODE[3:0]：
++ *
++ *   bit0 CHG   bit1 OTG/UNO   bit2 BUCK   bit3 BOOST
++ *   0x4 = buck on           系统供电，不充电
++ *   0x5 = buck + chg on     本驱动 initialize() 之后的默认态
++ *   0x8 = boost(UNO) on     无线充电 TX
++ *   0xA = boost + OTG on    全关态直接进 OTG
++ *   0xE = buck + boost + OTG on
++ *   0xF = buck + chg + boost + OTG on
++ *
++ * 与下游（src/kernel/drivers/battery_v2/max77705_charger.c 的
++ * max77705_set_otg() → max77705_chg_set_mode_state(SEC_BAT_CHG_MODE_OTG_ON)）
++ * 完全同构：开 = MODE |= (OTG|BOOST)，关 = MODE &= ~(OTG|BOOST)。下游从 0x5
++ * 进 OTG 得到的是 0xF、从 0x4 得到 0xE、从全关得到 0xA —— 即**保留原有的
++ * BUCK/CHG 位**，只把 OTG+BOOST 叠上去，这里照抄（不自己发明 mode 序列）。
++ * 限流用 CHG_CNFG_02 的 OTG_ILIM，initialize() 里已经写成 900mA。
++ *
++ * 对外三种用法：
++ *   1) regulator：DTS 里 charger 子节点 usb-otg-vbus {} ⇒ 消费者
++ *      devm_regulator_get(dev, "vbus") + regulator_enable()/disable()；
++ *   2) 直接函数：b2q_otg_vbus_set(true/false)，EXPORT_SYMBOL_GPL；
++ *   3) sysfs 兜底（无角色切换时自测）：<charger dev>/otg_vbus，读写 0/1，
++ *      读回带 CHG_CNFG_00/CNFG_02 原值，无屏设备上这就是"boost 到底开没开"的证据。
++ *
++ * 注意：MODE 的读-改-写必须串行（角色切换、sysfs、regulator 三处可能同时进来），
++ * 所以统一走 __max77705_otg_vbus_set() 里的 mutex。
++ */
++struct max77705_otg_vbus {
++	struct max77705_charger_data *chg;
++	struct regulator_dev *rdev;
++};
++
++/* 板上只有一颗 MAX77705（i2c4 的 0x66 + 0x69/0x25/0x36 多个 slave），单实例足够 */
++static struct max77705_otg_vbus *b2q_otg;
++
++/*
++ * 安全闸：VBUS 上已经有外部 5V（插着 PC / 充电器）时默认**拒绝**开 boost。
++ *
++ * 为什么要这条：本板 VBUS 和 PC 是直连的，此时让 boost 输出 5V 等于往宿主的
++ * VBUS 上灌电（下游从不这么做 —— 它只在 MUIC 判定 cable==OTG、即 VBUS 本来
++ * 就没有电的时候才 set_otg）。烧 PC USB 口/charger IC 的代价远大于"省一次拔线"。
++ * 判据用 DETAILS_00 的 CHGIN_DTLS：0x3 = VBUS 正常存在（见 max77705_get_vbus_state）。
++ * 台架上确实要做"带电 OTG"实验时：insmod 时加 allow_otg_with_vbus=1。
++ */
++static bool allow_otg_with_vbus;
++module_param(allow_otg_with_vbus, bool, 0644);
++MODULE_PARM_DESC(allow_otg_with_vbus,
++		 "allow enabling OTG boost while external VBUS is present (default 0 = refuse)");
++
++static int __max77705_otg_vbus_set(struct max77705_otg_vbus *otg, bool on)
++{
++	struct max77705_charger_data *chg = otg->chg;
++	unsigned int mode, cnfg00 = 0, dtls = 0;
++	int ret;
++
++	mutex_lock(&chg->mode_lock);
++
++	ret = regmap_field_read(chg->rfield[MAX77705_MODE], &mode);
++	if (ret) {
++		dev_err(chg->dev, "read CHG_CNFG_00 MODE failed: %d\n", ret);
++		goto out;
++	}
++
++	if (on && !allow_otg_with_vbus &&
++	    !regmap_read(chg->regmap, MAX77705_CHG_REG_DETAILS_00, &dtls) &&
++	    (((dtls & MAX77705_CHGIN_DTLS) >> MAX77705_CHGIN_DTLS_SHIFT) & 0x3) == 0x3) {
++		dev_warn(chg->dev,
++			 "OTG VBUS: refuse to boost, external VBUS present (CHGIN_DTLS=0x%x); "
++			 "unplug the cable, or load with allow_otg_with_vbus=1\n",
++			 (unsigned int)(((dtls & MAX77705_CHGIN_DTLS) >>
++					 MAX77705_CHGIN_DTLS_SHIFT) & 0x3));
++		ret = -EBUSY;
++		goto out;
++	}
++
++	if (on) {
++		/* 保留 BUCK/CHG，只叠 OTG+BOOST（下游同款：0x5 → 0xF） */
++		mode |= MAX77705_OTG_CTRL;
++	} else {
++		mode &= ~MAX77705_OTG_CTRL;
++		/*
++		 * 关 OTG 之后至少留 BUCK（0x4）。MODE=0 等于把系统供电也关了，
++		 * 会立刻掉电/重启；下游 0xA → 0x4 也是这么收的。
++		 */
++		if (!(mode & (MAX77705_CHG_MASK | MAX77705_BUCK_MASK)))
++			mode |= MAX77705_BUCK_MASK;
++	}
++
++	ret = regmap_field_write(chg->rfield[MAX77705_MODE], mode);
++	if (ret) {
++		dev_err(chg->dev, "write CHG_CNFG_00 MODE=0x%x failed: %d\n",
++			mode, ret);
++		goto out;
++	}
++
++	/* 读回自证：整字节 + MODE 都打出来，无屏设备上就靠这行 dmesg 取证 */
++	if (!regmap_read(chg->regmap, MAX77705_CHG_REG_CNFG_00, &cnfg00))
++		dev_info(chg->dev, "OTG VBUS %s: CHG_CNFG_00=0x%02x MODE=0x%x\n",
++			 on ? "on" : "off", cnfg00, cnfg00 & 0x0f);
++out:
++	mutex_unlock(&chg->mode_lock);
++	return ret;
++}
++
++static int max77705_otg_vbus_enable(struct regulator_dev *rdev)
++{
++	return __max77705_otg_vbus_set(rdev_get_drvdata(rdev), true);
++}
++
++static int max77705_otg_vbus_disable(struct regulator_dev *rdev)
++{
++	return __max77705_otg_vbus_set(rdev_get_drvdata(rdev), false);
++}
++
++static int max77705_otg_vbus_is_enabled(struct regulator_dev *rdev)
++{
++	struct max77705_otg_vbus *otg = rdev_get_drvdata(rdev);
++	unsigned int mode;
++	int ret;
++
++	ret = regmap_field_read(otg->chg->rfield[MAX77705_MODE], &mode);
++	if (ret)
++		return ret;
++
++	return (mode & MAX77705_OTG_CTRL) == MAX77705_OTG_CTRL;
++}
++
++static const struct regulator_ops max77705_otg_vbus_ops = {
++	.enable		= max77705_otg_vbus_enable,
++	.disable	= max77705_otg_vbus_disable,
++	.is_enabled	= max77705_otg_vbus_is_enabled,
++};
++
++static const struct regulator_desc max77705_otg_vbus_desc = {
++	.name		= "b2q_otg_vbus",
++	/*
++	 * ⚠ of_match 必须**逐字等于** DTS 里那个子节点的**节点名**（不是 label！）。
++	 *
++	 * regulator core 的 regulator_of_get_init_data() 是这么找节点的：
++	 *   for_each_child_of_node(dev->of_node, child)
++	 *           if (of_node_name_eq(child, desc->of_match)) ...
++	 * 找不到就直接 return NULL ⇒ **DT 里的约束一个都不解析** ⇒
++	 * `rdev->constraints` 被 kzalloc 成全 0 ⇒ `valid_ops_mask` 缺
++	 * `REGULATOR_CHANGE_STATUS` ⇒ `_regulator_enable()` 在
++	 *   if (!regulator_ops_is_valid(rdev, REGULATOR_CHANGE_STATUS)) ret = -EPERM;
++	 * 处直接返回 **-EPERM**。
++	 *
++	 * 所以这个字符串必须与 DTS 子节点名**逐字相同**（本板是
++	 * "otg-vbus-regulator"，不是主线 bq25890 惯例的 "usb-otg-vbus"），
++	 * 否则症状是 consumer 侧 regulator_enable() 一直返回 -EPERM。
++	 * 改名时两边必须同步。
++	 */
++	.of_match	= "otg-vbus-regulator",
++	.type		= REGULATOR_VOLTAGE,
++	.owner		= THIS_MODULE,
++	.ops		= &max77705_otg_vbus_ops,
++	/*
++	 * 固定 5V 输出。**必须**写 fixed_uV + n_voltages=1，否则注册会失败：
++	 *
++	 * DT 里 `regulator-min-microvolt == regulator-max-microvolt` 时，
++	 * of_regulator.c 会置 `constraints->apply_uV = true`；core 的
++	 * machine_constraints_voltage() 于是要读一次当前电压（_regulator_get_voltage），
++	 * 而 ops 里既没有 get_voltage 也没有 get_voltage_sel ⇒ -EINVAL ⇒
++	 * devm_regulator_register() 直接失败：
++	 *     b2q_otg_vbus: failed to get the current voltage: -EINVAL
++	 *     max77705-charger: error -EINVAL: failed to register OTG VBUS regulator
++	 * 有了 fixed_uV（且 n_voltages==1），_regulator_get_voltage() 直接返回它，
++	 * 不碰 ops；顺带 sysfs 的 regulator microvolts 也能读到 5000000。
++	 * （2026-11-01 真机踩过：改 of_match 让 DT 约束终于被解析后，立刻撞上这条。）
++	 */
++	.fixed_uV	= 5000000,
++	.n_voltages	= 1,
++};
++
++int b2q_otg_vbus_set(bool on)
++{
++	if (!b2q_otg)
++		return -ENODEV;
++
++	return __max77705_otg_vbus_set(b2q_otg, on);
++}
++EXPORT_SYMBOL_GPL(b2q_otg_vbus_set);
++
++static int max77705_register_otg_vbus(struct max77705_charger_data *chg)
++{
++	struct regulator_config cfg = {};
++	struct max77705_otg_vbus *otg;
++	struct device_node *np;
++	int ret;
++
++	otg = devm_kzalloc(chg->dev, sizeof(*otg), GFP_KERNEL);
++	if (!otg)
++		return -ENOMEM;
++
++	otg->chg = chg;
++
++	cfg.dev = chg->dev;
++	cfg.driver_data = otg;
++
++	/*
++	 * regulator core 按 desc->of_match 在 charger 节点下面找子节点，但这里
++	 * 我们**自己**找并把 cfg.of_node 填好（这样节点名可以随 DTS 习惯走，
++	 * 只要 phandle 指到同一个节点，vbus-supply 的 of_node→rdev 映射就能建起来）。
++	 * 两个名字都认：本板 DTS 用 otg-vbus-regulator，主线惯例（bq25890 等）
++	 * 用 usb-otg-vbus。
++	 */
++	np = of_get_child_by_name(chg->dev->of_node, "otg-vbus-regulator");
++	if (!np)
++		np = of_get_child_by_name(chg->dev->of_node, "usb-otg-vbus");
++	if (np) {
++		cfg.of_node = np;
++		dev_info(chg->dev, "OTG VBUS: using DT node %pOF\n", np);
++	} else {
++		dev_warn(chg->dev,
++			 "no otg-vbus-regulator/usb-otg-vbus child node; OTG boost only via sysfs/API\n");
++	}
++
++	otg->rdev = devm_regulator_register(chg->dev, &max77705_otg_vbus_desc,
++					    &cfg);
++	if (np)
++		of_node_put(np);
++	if (IS_ERR(otg->rdev))
++		return dev_err_probe(chg->dev, PTR_ERR(otg->rdev),
++				     "failed to register OTG VBUS regulator\n");
++
++	/*
++	 * 自检：regulator core 只有在 **按 desc->of_match 找到 DT 子节点** 时才会解析
++	 * 约束（`of_regulator.c` 的 `if (!constraints->always_on) valid_ops_mask |=
++	 * REGULATOR_CHANGE_STATUS;`）。节点名对不上 ⇒ 约束全 0 ⇒ 消费者
++	 * regulator_enable() 永远 -EPERM（而且只在消费者的日志里报，很难查）。
++	 * 这里主动把它揪出来，省下后来人半小时。
++	 */
++	if (otg->rdev->constraints &&
++	    !(otg->rdev->constraints->valid_ops_mask & REGULATOR_CHANGE_STATUS))
++		dev_warn(chg->dev,
++			 "OTG VBUS: DT constraints not parsed (node name must equal desc.of_match=\"%s\"); "
++			 "regulator_enable() from consumers will fail with -EPERM, sysfs still works\n",
++			 max77705_otg_vbus_desc.of_match);
++
++	b2q_otg = otg;
++
++	if (ret)
++		return dev_err_probe(chg->dev, ret,
++				     "failed to add otg_vbus sysfs\n");
++
++	dev_info(chg->dev,
++		 "OTG VBUS boost ready (regulator b2q_otg_vbus)\n");
++
++	return 0;
++}
++
++static void max77705_destroy_wq(void *data)
++{
++	destroy_workqueue(data);
++}
++
++static int max77705_charger_probe(struct platform_device *pdev)
+ {
+ 	struct power_supply_config pscfg = {};
+ 	struct max77705_charger_data *chg;
+ 	struct device *dev;
+-	struct regmap_irq_chip_data *irq_data;
++	int irq;
+ 	int ret;
+ 
+-	dev = &i2c->dev;
++	dev = &pdev->dev;
+ 
+ 	chg = devm_kzalloc(dev, sizeof(*chg), GFP_KERNEL);
+ 	if (!chg)
+ 		return -ENOMEM;
+ 
+ 	chg->dev = dev;
+-	i2c_set_clientdata(i2c, chg);
+ 
+-	chg->regmap = devm_regmap_init_i2c(i2c, &max77705_chg_regmap_config);
+-	if (IS_ERR(chg->regmap))
+-		return PTR_ERR(chg->regmap);
++	/*
++	 * regmap：充电器寄存器在 i2c 页 0xB0 起（MAX77705_CHG_REG_BASE），
++	 * 而父设备（drivers/mfd/max77705.c）的 regmap 只覆盖 PMIC top 区
++	 * （0x00..0x2x），charger 区既不可读也不可写 —— 直接拿来用会在
++	 * 写中断掩码时报 "Failed to set masks in 0x1: -5"（-EIO）。
++	 *
++	 * 所以这里自己建一个 i2c regmap（用父设备的 i2c_client，地址还是 0x66），
++	 * 只映射 charger 区。上游原版是 i2c_driver，自己 devm_regmap_init_i2c()
++	 * 就够；我们为了配合 MFD 的 platform 子设备改成 platform_driver，
++	 * 就得显式从父设备拿 i2c_client。
++	 */
++	{
++		struct i2c_client *parent;
++
++		parent = i2c_verify_client(dev->parent);
++		if (!parent)
++			return dev_err_probe(dev, -ENODEV,
++					     "parent is not an i2c client\n");
++
++		/*
++		 * 充电器 bank 在独立的 I2C 地址 0x69 上（见文件顶部注释）。
++		 * 之前错误地复用了父设备 0x66 的 client —— 0xB0+ 在 0x66 上
++		 * 根本不存在（读回全 0xFF），写进去也静默无效。
++		 */
++		chg->i2c = devm_i2c_new_dummy_device(dev, parent->adapter,
++						     MAX77705_CHG_I2C_ADDR);
++		if (IS_ERR(chg->i2c))
++			return dev_err_probe(dev, PTR_ERR(chg->i2c),
++					     "cannot create i2c client at %#x\n",
++					     MAX77705_CHG_I2C_ADDR);
++
++		chg->regmap = devm_regmap_init_i2c(chg->i2c,
++						   &max77705_chg_regmap_config);
++		if (IS_ERR(chg->regmap))
++			return dev_err_probe(dev, PTR_ERR(chg->regmap),
++					     "cannot init charger regmap\n");
++	}
+ 
+ 	for (int i = 0; i < MAX77705_N_REGMAP_FIELDS; i++) {
+ 		chg->rfield[i] = devm_regmap_field_alloc(dev, chg->regmap,
+@@ -594,55 +1252,94 @@ static int max77705_charger_probe(struct i2c_client *i2c)
+ 
+ 	pscfg.fwnode = dev_fwnode(dev);
+ 	pscfg.drv_data = chg;
++	pscfg.attr_grp = max77705_chg_groups;
+ 
+ 	chg->psy_chg = devm_power_supply_register(dev, &max77705_charger_psy_desc, &pscfg);
+ 	if (IS_ERR(chg->psy_chg))
+ 		return PTR_ERR(chg->psy_chg);
+ 
+-	max77705_charger_irq_chip.irq_drv_data = chg;
+-	ret = devm_regmap_add_irq_chip(chg->dev, chg->regmap, i2c->irq,
+-					IRQF_ONESHOT, 0,
+-					&max77705_charger_irq_chip,
+-					&irq_data);
+-	if (ret)
+-		return dev_err_probe(dev, ret, "failed to add irq chip\n");
+-
+-	chg->wqueue = create_singlethread_workqueue(dev_name(dev));
++	/*
++	 * 中断：**不要**再建自己的 regmap irq chip。
++	 *
++	 * 父设备（drivers/mfd/max77705.c）已经把 PMIC 的 regmap irq chip 建好，
++	 * 并通过 devm_mfd_add_devices() 的 domain 参数把它传给每个子设备 ——
++	 * 子设备的 platform resource 里已经有一条 IRQ。charger 若再
++	 * devm_regmap_add_irq_chip() 会在同一个硬件 IRQ（126）上重复注册，
++	 * 报 "genirq: Flags mismatch" / "Failed to request IRQ 126: -16"（EBUSY），
++	 * 整个 probe 失败。
++	 *
++	 * 直接用 platform_get_irq() 拿父设备给的那条即可。
++	 */
++	irq = platform_get_irq(pdev, 0);
++	if (irq < 0)
++		return dev_err_probe(dev, irq, "no IRQ from parent\n");
++
++	chg->wqueue = alloc_ordered_workqueue("%s", 0, dev_name(dev));
+ 	if (!chg->wqueue)
+ 		return -ENOMEM;
++	ret = devm_add_action_or_reset(dev, max77705_destroy_wq, chg->wqueue);
++	if (ret)
++		return ret;
+ 
+ 	ret = devm_work_autocancel(dev, &chg->chgin_work, max77705_chgin_isr_work);
+-	if (ret) {
+-		dev_err_probe(dev, ret, "failed to initialize interrupt work\n");
+-		goto destroy_wq;
+-	}
++	if (ret)
++		return dev_err_probe(dev, ret, "failed to initialize interrupt work\n");
+ 
+ 	ret = max77705_charger_initialize(chg);
+-	if (ret) {
+-		dev_err_probe(dev, ret, "failed to initialize charger IC\n");
+-		goto destroy_wq;
+-	}
+-
+-	ret = devm_request_threaded_irq(dev, regmap_irq_get_virq(irq_data, MAX77705_CHGIN_I),
++	if (ret)
++		return dev_err_probe(dev, ret, "failed to initialize charger IC\n");
++
++	/*
++	 * OTG VBUS boost：注册 b2q_otg_vbus regulator + otg_vbus sysfs。
++	 * 必须在 initialize() 之后 —— 那时 CHG_CNFG_00 MODE 才稳定在 0x5
++	 * (buck+chg)，后面 OTG 的"读-改-写"才有确定的起点。
++	 * 失败不致命：没有 boost 只是不能当 host 供电，gadget 侧照旧能用。
++	 */
++	ret = max77705_register_otg_vbus(chg);
++	if (ret)
++		dev_warn(dev, "OTG VBUS boost unavailable: %d\n", ret);
++
++	/*
++	 * CHGIN 中断：父设备已经把 PMIC 的 SRC 级 irq chip 建好了，但
++	 * charger 自己的 CHG 子中断（0xB0 页的 CHG_INT/CHG_INT_OK）在另一页
++	 * 寄存器里，父设备的 irq chip 没管。这里简化处理：只挂 PMIC 的
++	 * CHG 源中断（irq），在 handler 里读 charger 的中断状态寄存器，
++	 * 这样不依赖子中断映射也能收到"充电器状态变化"事件。
++	 */
++	ret = devm_request_threaded_irq(dev, irq,
+ 					NULL, max77705_chgin_irq,
+-					IRQF_TRIGGER_NONE,
+-					"chgin-irq", chg);
+-	if (ret) {
+-		dev_err_probe(dev, ret, "Failed to Request chgin IRQ\n");
+-		goto destroy_wq;
+-	}
++					IRQF_ONESHOT | IRQF_SHARED,
++					"max77705-chgin", chg);
++	if (ret)
++		return ret;
+ 
+ 	ret = max77705_charger_enable(chg);
+-	if (ret) {
+-		dev_err_probe(dev, ret, "failed to enable charge\n");
+-		goto destroy_wq;
++	if (ret)
++		return dev_err_probe(dev, ret, "failed to enable charge\n");
++
++	/*
++	 * 现在才放开 PMIC SRC 的 CHG 位（父设备 probe 时把全部源都 mask 了，
++	 * 见 drivers/mfd/max77705.c 里的注释）。顺序很重要：
++	 *   1) 先把 CHG_INT 里的 pending 位全部清掉（写 0xff = write-1-to-clear）
++	 *   2) 再解除 SRC 的 CHG mask
++	 * 反过来的话，pending 位会立刻把 IRQ 线拉低，又变成风暴。
++	 */
++	regmap_write(chg->regmap, MAX77705_CHG_REG_INT, 0xff);
++	{
++		struct regmap *pmap = dev_get_regmap(dev->parent, NULL);
++
++		if (pmap)
++			regmap_update_bits(pmap, MAX77705_PMIC_REG_INTSRC_MASK,
++					   MAX77705_SRC_IRQ_CHG, 0);
++		else
++			dev_warn(dev, "no parent regmap, PMIC CHG irq stays masked\n");
+ 	}
+ 
+-	return devm_add_action_or_reset(dev, max77705_charger_disable, chg);
++	mutex_init(&chg->mode_lock);
++	INIT_DELAYED_WORK(&chg->poll_work, max77705_poll_work);
++	schedule_delayed_work(&chg->poll_work, 10 * HZ);
+ 
+-destroy_wq:
+-	destroy_workqueue(chg->wqueue);
+-	return ret;
++	return devm_add_action_or_reset(dev, max77705_charger_disable, chg);
+ }
+ 
+ static const struct of_device_id max77705_charger_of_match[] = {
+@@ -651,14 +1348,14 @@ static const struct of_device_id max77705_charger_of_match[] = {
+ };
+ MODULE_DEVICE_TABLE(of, max77705_charger_of_match);
+ 
+-static struct i2c_driver max77705_charger_driver = {
++static struct platform_driver max77705_charger_driver = {
+ 	.driver = {
+ 		.name = "max77705-charger",
+ 		.of_match_table = max77705_charger_of_match,
+ 	},
+ 	.probe = max77705_charger_probe,
+ };
+-module_i2c_driver(max77705_charger_driver);
++module_platform_driver(max77705_charger_driver);
+ 
+ MODULE_AUTHOR("Dzmitry Sankouski <dsankouski@gmail.com>");
+ MODULE_DESCRIPTION("Maxim MAX77705 charger driver");
+diff --git a/drivers/power/supply/max77705_fuelgauge.c b/drivers/power/supply/max77705_fuelgauge.c
+new file mode 100644
+index 000000000..371d9188d
+--- /dev/null
++++ b/drivers/power/supply/max77705_fuelgauge.c
+@@ -0,0 +1,600 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * MAX77705 fuel gauge (beyond2q / SM-G9750)
++ *
++ * 只读驱动：暴露电池电压 / 电流 / 温度 / 电量百分比。
++ * 移植自 stock msm-4.14 的 drivers/battery_v2/max77705_fuelgauge.c，
++ * 转换公式逐条对齐（见各函数注释）。
++ *
++ * 关键点：MAX77705 是**多 I2C 地址**器件，电量计在 0x36（stock: 0x6C>>1），
++ * 不在 PMIC top 的 0x66 上。
++ *
++ * 寄存器（8 位地址 + 16 位小端数据）：
++ *   0x00 STATUS        0x06 SOCREP      0x08 TEMPERATURE
++ *   0x09 VCELL         0x0A CURRENT     0x0B AVG_CURRENT
++ *   0x16 AVR_TEMPERATURE
++ */
++
++#include <linux/i2c.h>
++#include <linux/iio/consumer.h>
++#include <linux/mfd/max77705-private.h>
++#include <linux/module.h>
++#include <linux/power_supply.h>
++#include <linux/string.h>
++#include <linux/sysfs.h>
++
++#define MAX77705_FG_REG_STATUS		0x00
++#define MAX77705_FG_REG_SOCREP		0x06
++#define MAX77705_FG_REG_TEMPERATURE	0x08
++#define MAX77705_FG_REG_VCELL		0x09
++#define MAX77705_FG_REG_CURRENT		0x0A
++#define MAX77705_FG_REG_AVG_CURRENT	0x0B
++#define MAX77705_FG_REG_AVR_TEMPERATURE	0x16
++#define MAX77705_FG_REG_MAX		0x46
++
++struct max77705_fg {
++	struct device		*dev;
++	struct i2c_client	*client;
++	struct power_supply	*psy;
++	struct power_supply_battery_info *bat_info;
++	/* 电池 NTC 走 PM8150L GPIO1 的 ADC（见 DTS）；拿不到就退回读芯片寄存器 */
++	struct iio_channel	*bat_therm;
++	/* 上次写进芯片的温度（0.1°C），用来避免每次都写 i2c */
++	int			last_written_tenths;
++};
++
++/*
++ * 16 位小端，**一次 i2c_transfer 读完 2 字节**。
++ *
++ * 这颗芯片的寄存器地址是**字地址**：0x09 是 VCELL 这个 16 位字，
++ * 0x0A 是 CURRENT 这个 16 位字 —— 每个地址对应 2 字节，必须一次事务读回，
++ * 分两次读会拿到别的字（实测 VCELL 会变成 32 mV 这种鬼值）。
++ *
++ * 踩过的坑（都别再走）：
++ *   1) regmap_bulk_read / regmap_raw_read(val_bits=8) —— smbus_byte 后端
++ *      一次只读 1 字节，buf[1] 拿到的是下一个字的低字节
++ *   2) regmap_read(val_bits=16, LITTLE) —— 实测仍然不对（拿到 468 这种值）
++ *   3) i2c_smbus_read_i2c_block_data() —— 在这块板子的 qup-geni 适配器上
++ *      会**把 I2C 总线卡死**，整机 hang 到看门狗咬核（实测踩到，设备重启进
++ *      download）。所以这里用最原始的 i2c_transfer + 两条 msg。
++ */
++static int fg_read16(struct max77705_fg *fg, u8 reg, u16 *val)
++{
++	u8 buf[2];
++	struct i2c_msg msgs[2] = {
++		{ .addr = fg->client->addr, .flags = 0,        .len = 1, .buf = &reg },
++		{ .addr = fg->client->addr, .flags = I2C_M_RD, .len = 2, .buf = buf },
++	};
++	int ret;
++
++	ret = i2c_transfer(fg->client->adapter, msgs, 2);
++	if (ret != 2)
++		return ret < 0 ? ret : -EIO;
++
++	*val = (u16)buf[0] | ((u16)buf[1] << 8);
++	return 0;
++}
++
++/* VCELL：LSB = 78.125 µV（stock: (raw & 0xFFF)*78125/1e6 + 高 4 位 <<4） */
++static int fg_get_vcell(struct max77705_fg *fg, int *uV)
++{
++	u16 raw;
++	int ret = fg_read16(fg, MAX77705_FG_REG_VCELL, &raw);
++
++	if (ret)
++		return ret;
++	/*
++	 * 注意必须用 64 位：raw 最大 65535，65535 * 78125 = 5.12e9，
++	 * 超过 u32（4.29e9）会溢出 —— 实测 55452（4.33V）算出来是 37220 µV。
++	 */
++	*uV = (int)((u64)raw * 78125 / 1000);
++	return 0;
++}
++
++/* CURRENT：LSB = 156.25 µA（Rsense = 10 mΩ，stock 的 fg_resistor = 1） */
++static int fg_get_current(struct max77705_fg *fg, int *uA)
++{
++	u16 raw;
++	int ret = fg_read16(fg, MAX77705_FG_REG_AVG_CURRENT, &raw);
++
++	if (ret)
++		return ret;
++	*uA = (int)((s32)(s16)raw * 15625 / 100);
++	return 0;
++}
++
++/*
++ * 温度寄存器写回（高字节 = 整数 °C，bit7 是符号；低字节 = 小数 × 256）。
++ *
++ * 三星下游 max77705_fg_write_temp() 就是这么写的 —— 这颗 fuel gauge 在本板
++ * 没有接热敏电阻，温度寄存器是给它的 SOC 算法当输入用的"缓存"。主线如果不写，
++ * 它会一直停在复位默认值 0x1be6 = 27.8°C（实测：SoC 从 73°C 降到 45°C 期间
++ * 寄存器一动没动）。
++ */
++static int fg_write_temp_reg(struct max77705_fg *fg, int tenths)
++{
++	u8 buf[3];
++	int deg = tenths / 10;
++	int frac = tenths % 10;
++	struct i2c_msg msg = {
++		.addr = fg->client->addr, .flags = 0, .len = 3, .buf = buf,
++	};
++	int ret;
++
++	if (frac < 0) {
++		frac += 10;
++		deg -= 1;
++	}
++
++	buf[0] = MAX77705_FG_REG_TEMPERATURE;
++	buf[1] = (u8)(frac * 256 / 10);
++	buf[2] = (u8)(deg & 0xff);
++
++	ret = i2c_transfer(fg->client->adapter, &msg, 1);
++	return ret == 1 ? 0 : (ret < 0 ? ret : -EIO);
++}
++
++/* TEMPERATURE：整数 °C + 1/256 小数，按有符号 16 位处理 */
++static int fg_get_temp(struct max77705_fg *fg, int *tenths)
++{
++	u16 raw;
++	int ret = fg_read16(fg, MAX77705_FG_REG_AVR_TEMPERATURE, &raw);
++
++	if (ret)
++		return ret;
++	*tenths = (int)((s32)(s16)raw * 10 / 256);
++	return 0;
++}
++
++/*
++ * 从 PM8150L 的 ADC 读真实电池温度（IIO 通道返回 milli-°C），
++ * 顺带按下游的做法写回 fuel gauge 的温度寄存器。
++ */
++static int fg_get_temp_iio(struct max77705_fg *fg, int *tenths)
++{
++	int mc, ret;
++
++	if (!fg->bat_therm)
++		return -ENODEV;
++
++	ret = iio_read_channel_processed(fg->bat_therm, &mc);
++	if (ret < 0)
++		return ret;
++
++	*tenths = mc / 100;	/* milli-°C → 0.1°C */
++
++	/* 变化 ≥1°C 才写回，避免每次读都发 i2c */
++	if (fg->last_written_tenths == 0 ||
++	    abs(fg->last_written_tenths - *tenths) >= 10) {
++		if (!fg_write_temp_reg(fg, *tenths))
++			fg->last_written_tenths = *tenths;
++	}
++
++	return 0;
++}
++
++/* SOCREP：stock 的 soc = raw * 5 / 128（0.1% 单位），这里取整到 % */
++static int fg_get_capacity(struct max77705_fg *fg, int *pct)
++{
++	u16 raw;
++	int ret = fg_read16(fg, MAX77705_FG_REG_SOCREP, &raw);
++	int soc;
++
++	if (ret)
++		return ret;
++
++	soc = (int)((u32)raw * 5 / 128) / 10;
++	if (soc < 0)
++		soc = 0;
++	if (soc > 100)
++		soc = 100;
++	*pct = soc;
++	return 0;
++}
++
++/* 设计容量（µAh）：优先用 DT 的 monitored-battery，拿不到就按 4000mAh */
++#define MAX77705_FG_DEFAULT_DESIGN_UAH	4000000
++
++static int fg_design_uah(struct max77705_fg *fg)
++{
++	if (fg->bat_info && fg->bat_info->charge_full_design_uah > 0)
++		return fg->bat_info->charge_full_design_uah;
++	return MAX77705_FG_DEFAULT_DESIGN_UAH;
++}
++
++/*
++ * 充电器输入侧 / 系统侧的瞬时测量值。
++ *
++ * stock 走 POWER_SUPPLY_EXT_PROP_MEASURE_INPUT 私有扩展给 sec-battery；主线没有
++ * EXT 通道，这里做成导出函数给 charger 转发成标准 power_supply 属性（UPower 认），
++ * 同时用 device attribute 把没有标准 ABI 的量也全部亮出来。
++ *
++ * 寄存器地址在 include/linux/mfd/max77705-private.h（移植时已带过来）：
++ *   IIN_REG=0xD0  VBYP_REG=0xB3  ISYS_REG=0x43  AVGISYS_REG=0x4B  VSYS_REG=0xB1
++ * 换算逐条对齐 stock drivers/battery_v2/max77705_fuelgauge.c:675-840。
++ * 单位统一 µA / µV（power_supply 标准），64 位防溢出（VCELL 那个坑见上）。
++ */
++#define MAX77705_FG_REG_IIN		IIN_REG
++#define MAX77705_FG_REG_VBYP		VBYP_REG
++#define MAX77705_FG_REG_ISYS		ISYS_REG
++#define MAX77705_FG_REG_AVGISYS		AVGISYS_REG
++#define MAX77705_FG_REG_VSYS		VSYS_REG
++
++/* 显式原型：这两个是给 charger 驱动的导出符号，避免 -Wmissing-prototypes */
++int max77705_fg_get_iin(struct power_supply *psy, int *uA);
++int max77705_fg_get_vbyp(struct power_supply *psy, int *uV);
++
++/* IIN：输入电流，LSB 0.125 mA = 125 µA（stock: temp * 125） */
++int max77705_fg_get_iin(struct power_supply *psy, int *uA)
++{
++	struct max77705_fg *fg = power_supply_get_drvdata(psy);
++	u16 raw;
++	int ret = fg_read16(fg, MAX77705_FG_REG_IIN, &raw);
++
++	if (ret)
++		return ret;
++	*uA = (int)((u32)raw * 125);
++	return 0;
++}
++EXPORT_SYMBOL_GPL(max77705_fg_get_iin);
++
++/* VBYP：VBUS/旁路电压（stock 两段加权和，单位 mV，这里转 µV） */
++int max77705_fg_get_vbyp(struct power_supply *psy, int *uV)
++{
++	struct max77705_fg *fg = power_supply_get_drvdata(psy);
++	u16 raw;
++	u64 lo, hi;
++	int ret = fg_read16(fg, MAX77705_FG_REG_VBYP, &raw);
++
++	if (ret)
++		return ret;
++	lo = (u64)(raw & 0x0fff) * 427246 / 1000000;
++	hi = (u64)((raw & 0xf000) >> 4) * 427246 / 1000000;
++	*uV = (int)((lo + (hi << 4)) * 1000);
++	return 0;
++}
++EXPORT_SYMBOL_GPL(max77705_fg_get_vbyp);
++
++/* ISYS / AVGISYS：系统侧电流，LSB 312.5 µA（stock: temp*3125/10/1000 mA） */
++static int fg_get_isys(struct max77705_fg *fg, u8 reg, int *uA)
++{
++	u16 raw;
++	int ret = fg_read16(fg, reg, &raw);
++
++	if (ret)
++		return ret;
++	*uA = (int)((s32)(s16)raw * 3125 / 10);
++	return 0;
++}
++
++/* VSYS：系统电压（stock 两段加权和，单位 mV，这里转 µV） */
++static int fg_get_vsys(struct max77705_fg *fg, int *uV)
++{
++	u16 raw;
++	u64 lo, hi;
++	int ret = fg_read16(fg, MAX77705_FG_REG_VSYS, &raw);
++
++	if (ret)
++		return ret;
++	lo = (u64)(raw & 0x0fff) * 15625 / 100000;
++	hi = (u64)((raw & 0xf000) >> 4) * 15625 / 100000;
++	*uV = (int)((lo + (hi << 4)) * 1000);
++	return 0;
++}
++
++/*
++ * 私有 device attribute（标准 power_supply ABI 没有 VBYP/ISYS/VSYS 这些量）。
++ * 全部只读，单位在名字里写清楚（µA / µV）：
++ *   input_current_now / input_voltage_now / system_current_now /
++ *   system_current_avg / system_voltage_now
++ */
++static ssize_t fg_attr_show(struct device *dev, struct device_attribute *attr,
++			    char *buf)
++{
++	struct power_supply *psy = dev_get_drvdata(dev);
++	struct max77705_fg *fg = power_supply_get_drvdata(psy);
++	int val = 0, ret = 0;
++
++	if (!strcmp(attr->attr.name, "input_current_now"))
++		ret = max77705_fg_get_iin(psy, &val);
++	else if (!strcmp(attr->attr.name, "input_voltage_now"))
++		ret = max77705_fg_get_vbyp(psy, &val);
++	else if (!strcmp(attr->attr.name, "system_current_now"))
++		ret = fg_get_isys(fg, MAX77705_FG_REG_ISYS, &val);
++	else if (!strcmp(attr->attr.name, "system_current_avg"))
++		ret = fg_get_isys(fg, MAX77705_FG_REG_AVGISYS, &val);
++	else if (!strcmp(attr->attr.name, "system_voltage_now"))
++		ret = fg_get_vsys(fg, &val);
++	else
++		return -EINVAL;
++
++	if (ret)
++		return ret;
++	return sysfs_emit(buf, "%d\n", val);
++}
++
++/* 所有属性共用 fg_attr_show，用 __ATTR 显式指定 show（DEVICE_ATTR_RO
++ * 会去找 <name>_show，这里没有同名函数）。 */
++#define FG_ATTR(name)	struct device_attribute dev_attr_##name = \
++	__ATTR(name, 0444, fg_attr_show, NULL)
++
++static FG_ATTR(input_current_now);
++static FG_ATTR(input_voltage_now);
++static FG_ATTR(system_current_now);
++static FG_ATTR(system_current_avg);
++static FG_ATTR(system_voltage_now);
++
++static struct attribute *max77705_fg_attrs[] = {
++	&dev_attr_input_current_now.attr,
++	&dev_attr_input_voltage_now.attr,
++	&dev_attr_system_current_now.attr,
++	&dev_attr_system_current_avg.attr,
++	&dev_attr_system_voltage_now.attr,
++	NULL,
++};
++ATTRIBUTE_GROUPS(max77705_fg);
++
++/*
++ * 充电上限（charge_control_*_threshold）真正的实现在充电器驱动里，
++ * 但 **UPower 只从"电池"那个 power_supply 设备上读这两个属性**
++ * （它拿 battery 的 udev 设备去 find sysfs 文件）。
++ * 所以这里在电池 psy 上做一层转发，UPower 才能把
++ * ChargeThresholdSupported 报成 true、并用 EnableChargeThreshold 设置。
++ */
++#define MAX77705_FG_CHG_PSY	"max77705-charger"
++
++static bool max77705_fg_is_threshold(enum power_supply_property psp)
++{
++	return psp == POWER_SUPPLY_PROP_CHARGE_CONTROL_START_THRESHOLD ||
++	       psp == POWER_SUPPLY_PROP_CHARGE_CONTROL_END_THRESHOLD;
++}
++
++static int max77705_fg_forward(struct power_supply *psy,
++			       enum power_supply_property psp,
++			       union power_supply_propval *val,
++			       bool set)
++{
++	struct power_supply *chg;
++	int ret;
++
++	chg = power_supply_get_by_name(MAX77705_FG_CHG_PSY);
++	if (!chg)
++		return -ENODEV;
++
++	if (set)
++		ret = power_supply_set_property(chg, psp, val);
++	else
++		ret = power_supply_get_property(chg, psp, val);
++
++	power_supply_put(chg);
++
++	/* 改了上限立刻让 UPower 看到新状态 */
++	if (set && !ret)
++		power_supply_changed(psy);
++
++	return ret;
++}
++
++static int max77705_fg_get_property(struct power_supply *psy,
++				    enum power_supply_property psp,
++				    union power_supply_propval *val)
++{
++	struct max77705_fg *fg = power_supply_get_drvdata(psy);
++	int ret = 0, v;
++
++	switch (psp) {
++	case POWER_SUPPLY_PROP_CHARGE_CONTROL_START_THRESHOLD:
++	case POWER_SUPPLY_PROP_CHARGE_CONTROL_END_THRESHOLD:
++		return max77705_fg_forward(psy, psp, val, false);
++	case POWER_SUPPLY_PROP_PRESENT:
++		val->intval = 1;
++		break;
++	case POWER_SUPPLY_PROP_VOLTAGE_NOW:
++		ret = fg_get_vcell(fg, &val->intval);
++		break;
++	case POWER_SUPPLY_PROP_CURRENT_NOW:
++		ret = fg_get_current(fg, &val->intval);
++		break;
++	case POWER_SUPPLY_PROP_POWER_NOW: {
++		/*
++		 * 芯片没有功率寄存器，按 current × voltage 算（单位 µW）。
++		 * 有 power_now 之后 UPower 直接用它，不用自己乘；一些直接读
++		 * sysfs 的面板（waybar 等）也只认这一项。
++		 */
++		int uA, uV;
++
++		ret = fg_get_current(fg, &uA);
++		if (ret)
++			break;
++		ret = fg_get_vcell(fg, &uV);
++		if (ret)
++			break;
++		val->intval = (int)((s64)uA * uV / 1000000);
++		break;
++	}
++	case POWER_SUPPLY_PROP_TEMP:
++		ret = fg_get_temp_iio(fg, &val->intval);
++		if (ret)
++			ret = fg_get_temp(fg, &val->intval);
++		break;
++	case POWER_SUPPLY_PROP_CAPACITY:
++		ret = fg_get_capacity(fg, &val->intval);
++		break;
++	case POWER_SUPPLY_PROP_STATUS:
++		ret = fg_get_current(fg, &v);
++		if (ret)
++			break;
++		/* 正电流 = 在充电（stock 的 sign 约定） */
++		val->intval = v > 20000 ? POWER_SUPPLY_STATUS_CHARGING :
++			      v < -20000 ? POWER_SUPPLY_STATUS_DISCHARGING :
++			      POWER_SUPPLY_STATUS_NOT_CHARGING;
++		break;
++	case POWER_SUPPLY_PROP_CHARGE_FULL_DESIGN:
++		val->intval = fg_design_uah(fg);
++		break;
++	case POWER_SUPPLY_PROP_CHARGE_FULL:
++		val->intval = fg_design_uah(fg);
++		break;
++	case POWER_SUPPLY_PROP_CHARGE_NOW:
++		/* 芯片只给 SOC 百分比，按设计容量折算；UPower 靠这个算 Wh/剩余时间 */
++		ret = fg_get_capacity(fg, &v);
++		if (ret)
++			break;
++		val->intval = (int)((s64)fg_design_uah(fg) * v / 100);
++		break;
++	case POWER_SUPPLY_PROP_HEALTH:
++		val->intval = POWER_SUPPLY_HEALTH_GOOD;
++		break;
++	case POWER_SUPPLY_PROP_TECHNOLOGY:
++		val->intval = POWER_SUPPLY_TECHNOLOGY_LION;
++		break;
++	case POWER_SUPPLY_PROP_MANUFACTURER:
++		val->strval = "Maxim";
++		break;
++	case POWER_SUPPLY_PROP_MODEL_NAME:
++		val->strval = "max77705";
++		break;
++	default:
++		return -EINVAL;
++	}
++
++	return ret;
++}
++
++static enum power_supply_property max77705_fg_props[] = {
++	POWER_SUPPLY_PROP_PRESENT,
++	POWER_SUPPLY_PROP_STATUS,
++	POWER_SUPPLY_PROP_VOLTAGE_NOW,
++	POWER_SUPPLY_PROP_CURRENT_NOW,
++	POWER_SUPPLY_PROP_POWER_NOW,
++	POWER_SUPPLY_PROP_TEMP,
++	POWER_SUPPLY_PROP_CAPACITY,
++	POWER_SUPPLY_PROP_CHARGE_FULL_DESIGN,
++	POWER_SUPPLY_PROP_CHARGE_FULL,
++	POWER_SUPPLY_PROP_CHARGE_NOW,
++	POWER_SUPPLY_PROP_HEALTH,
++	POWER_SUPPLY_PROP_TECHNOLOGY,
++	POWER_SUPPLY_PROP_MANUFACTURER,
++	POWER_SUPPLY_PROP_MODEL_NAME,
++	POWER_SUPPLY_PROP_CHARGE_CONTROL_START_THRESHOLD,
++	POWER_SUPPLY_PROP_CHARGE_CONTROL_END_THRESHOLD,
++};
++
++static int max77705_fg_set_property(struct power_supply *psy,
++				    enum power_supply_property psp,
++				    const union power_supply_propval *val)
++{
++	union power_supply_propval v = *val;
++
++	if (max77705_fg_is_threshold(psp))
++		return max77705_fg_forward(psy, psp, &v, true);
++
++	return -EINVAL;
++}
++
++static int max77705_fg_property_is_writeable(struct power_supply *psy,
++					     enum power_supply_property psp)
++{
++	return max77705_fg_is_threshold(psp);
++}
++
++static const struct power_supply_desc max77705_fg_desc = {
++	.name		= "max77705-battery",
++	.type		= POWER_SUPPLY_TYPE_BATTERY,
++	.properties	= max77705_fg_props,
++	.num_properties	= ARRAY_SIZE(max77705_fg_props),
++	.get_property	= max77705_fg_get_property,
++	.set_property	= max77705_fg_set_property,
++	.property_is_writeable = max77705_fg_property_is_writeable,
++};
++
++static int max77705_fg_probe(struct i2c_client *client)
++{
++	struct power_supply_config cfg = {};
++	struct max77705_fg *fg;
++	int ret;
++
++	fg = devm_kzalloc(&client->dev, sizeof(*fg), GFP_KERNEL);
++	if (!fg)
++		return -ENOMEM;
++
++	fg->dev = &client->dev;
++	fg->client = client;
++
++	/*
++	 * 电池 NTC 在 PM8150L GPIO1 上（DTS: io-channel-names = "bat_therm"）。
++	 * 拿不到就退回读 fuel gauge 自己的寄存器（那样温度会是固定值，
++	 * 但至少不会 probe 失败）。
++	 */
++	fg->bat_therm = devm_iio_channel_get(fg->dev, "bat_therm");
++	if (IS_ERR(fg->bat_therm)) {
++		int err = PTR_ERR(fg->bat_therm);
++
++		if (err == -EPROBE_DEFER)
++			return dev_err_probe(fg->dev, err, "bat_therm ADC not ready\n");
++		fg->bat_therm = NULL;
++		if (err != -ENODEV)
++			dev_warn(fg->dev, "bat_therm ADC unavailable: %d\n", err);
++		else
++			dev_warn(fg->dev, "no bat_therm ADC in DT, battery temp will be frozen\n");
++	}
++
++	/* 探一下 VCELL，确认 0x36 上确实有东西 */
++	{
++		int uv;
++
++		ret = fg_get_vcell(fg, &uv);
++		if (ret)
++			return dev_err_probe(fg->dev, ret, "VCELL read failed\n");
++		dev_info(fg->dev, "fuelgauge ready, VCELL=%d uV\n", uv);
++	}
++
++	cfg.fwnode = dev_fwnode(fg->dev);
++	cfg.drv_data = fg;
++	/* 私有瞬时测量值（power_supply core 会挂成 /sys/class/power_supply/
++	 * max77705-battery/ 下的只读文件，并 dev_set_drvdata(dev, psy)）。 */
++	cfg.attr_grp = max77705_fg_groups;
++
++	fg->psy = devm_power_supply_register(fg->dev, &max77705_fg_desc, &cfg);
++	if (IS_ERR(fg->psy))
++		return dev_err_probe(fg->dev, PTR_ERR(fg->psy),
++				     "cannot register power supply\n");
++
++	/*
++	 * 设计容量（4000mAh）从 DT 的 monitored-battery 拿，给 UPower 算 Wh
++	 * 和剩余时间用。拿不到不算致命 —— 有 4000mAh 兜底。
++	 */
++	ret = power_supply_get_battery_info(fg->psy, &fg->bat_info);
++	if (ret)
++		dev_warn(fg->dev, "no battery info (%d), using %d uAh default\n",
++			 ret, MAX77705_FG_DEFAULT_DESIGN_UAH);
++
++	i2c_set_clientdata(client, fg);
++	return 0;
++}
++
++static const struct of_device_id max77705_fg_of_match[] = {
++	{ .compatible = "maxim,max77705-fuelgauge" },
++	{ }
++};
++MODULE_DEVICE_TABLE(of, max77705_fg_of_match);
++
++static const struct i2c_device_id max77705_fg_i2c_id[] = {
++	{ "max77705-fuelgauge", 0 },
++	{ }
++};
++MODULE_DEVICE_TABLE(i2c, max77705_fg_i2c_id);
++
++static struct i2c_driver max77705_fg_driver = {
++	.driver = {
++		.name		= "max77705-fuelgauge",
++		.of_match_table	= max77705_fg_of_match,
++	},
++	.probe		= max77705_fg_probe,
++	.id_table	= max77705_fg_i2c_id,
++};
++module_i2c_driver(max77705_fg_driver);
++
++MODULE_AUTHOR("beyond2q port");
++MODULE_DESCRIPTION("Maxim MAX77705 fuel gauge (read-only)");
++MODULE_LICENSE("GPL");
+diff --git a/include/linux/power/max77705_charger.h b/include/linux/power/max77705_charger.h
+index 6653abfdf..6e5c29af1 100644
+--- a/include/linux/power/max77705_charger.h
++++ b/include/linux/power/max77705_charger.h
+@@ -180,12 +180,48 @@ static const struct reg_field max77705_reg_field[MAX77705_N_REGMAP_FIELDS] = {
+ 
+ struct max77705_charger_data {
+ 	struct device			*dev;
++	/* 充电器 bank 在独立的 I2C 地址上（stock: I2C_ADDR_CHG = 0xD2>>1 = 0x69） */
++	struct i2c_client		*i2c;
+ 	struct regmap		*regmap;
+ 	struct regmap_field	*rfield[MAX77705_N_REGMAP_FIELDS];
+ 	struct power_supply_battery_info *bat_info;
+ 	struct workqueue_struct *wqueue;
+ 	struct work_struct	chgin_work;
++	struct delayed_work	poll_work;
+ 	struct power_supply	*psy_chg;
++	/* 充电上限（%）。0 = 不限制，交给硬件充满自停 */
++	int			charge_limit;
++	/* 恢复充电的下限（%）。0 = 用 charge_limit - 2 */
++	int			charge_limit_start;
++	/* 当前是否因为我们主动关掉了充电（CHG_EN=0） */
++	bool			chg_stopped_by_limit;
++	/* 上一轮轮询读到的状态，用来判断"真的变了"才通知上层 */
++	unsigned int		last_status;
++	unsigned int		last_ok;
++	/* 串行化 CHG_CNFG_00 MODE 的读-改-写（OTG boost 与充电上限共用） */
++	struct mutex		mode_lock;
+ };
+ 
++#if IS_ENABLED(CONFIG_CHARGER_MAX77705) || IS_ENABLED(CONFIG_POWER_SUPPLY)
++/*
++ * OTG(host) 模式的 5V VBUS boost 开关（CHG_CNFG_00 MODE 的 OTG|BOOST 位）。
++ * 由 max77705_charger 驱动导出，给 USB 角色切换用；没有角色切换驱动时
++ * 也可以直接写 <charger dev>/otg_vbus（sysfs）。
++ *
++ * 返回 0 成功，-ENODEV 表示 charger 还没 probe 完，其余为 i2c 错误码。
++ * 顺序纪律：先 b2q_otg_vbus_set(true) 再切 dwc3 到 host；退出时反过来。
++ */
++int b2q_otg_vbus_set(bool on);
++#endif
++
++/*
++ * fuel gauge 的输入侧/系统侧瞬时测量值（max77705_fuelgauge.c 导出）。
++ * 充电器驱动用它把 VBYP/IIN 转发成标准 power_supply 属性（UPower 认）。
++ * psy 必须是 "max77705-battery" 那个 power_supply；单位 µV / µA。
++ * 两个驱动在本板都是 =y 内建，符号直接可用。
++ */
++struct power_supply;
++int max77705_fg_get_vbyp(struct power_supply *psy, int *uV);
++int max77705_fg_get_iin(struct power_supply *psy, int *uA);
++
+ #endif /* __MAX77705_CHARGER_H */

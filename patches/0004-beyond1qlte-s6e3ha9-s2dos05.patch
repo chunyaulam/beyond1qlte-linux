@@ -1,0 +1,799 @@
+diff --git a/drivers/gpu/drm/msm/dsi/dsi_host.c b/drivers/gpu/drm/msm/dsi/dsi_host.c
+index e0de545d4..106b4402e 100644
+--- a/drivers/gpu/drm/msm/dsi/dsi_host.c
++++ b/drivers/gpu/drm/msm/dsi/dsi_host.c
+@@ -1176,12 +1176,29 @@ static void dsi_wait4video_done(struct msm_dsi_host *msm_host)
+ 	dsi_intr_ctrl(msm_host, DSI_IRQ_MASK_VIDEO_DONE, 0);
+ }
+ 
++static void dsi_wait4cmd_mdp_idle(struct msm_dsi_host *msm_host)
++{
++	unsigned long end = jiffies + msecs_to_jiffies(25);
++
++	if ((msm_host->mode_flags & MIPI_DSI_MODE_VIDEO) ||
++	    !msm_host->power_on || !msm_host->enabled)
++		return;
++
++	while ((dsi_read(msm_host, REG_DSI_STATUS0) &
++		(DSI_STATUS0_CMD_MODE_MDP_BUSY |
++		 DSI_STATUS0_CMD_MODE_DMA_BUSY)) &&
++	       time_before(jiffies, end))
++		usleep_range(30, 60);
++}
++
+ static void dsi_wait4video_eng_busy(struct msm_dsi_host *msm_host)
+ {
+ 	u32 data;
+ 
+-	if (!(msm_host->mode_flags & MIPI_DSI_MODE_VIDEO))
++	if (!(msm_host->mode_flags & MIPI_DSI_MODE_VIDEO)) {
++		dsi_wait4cmd_mdp_idle(msm_host);
+ 		return;
++	}
+ 
+ 	data = dsi_read(msm_host, REG_DSI_STATUS0);
+ 
+@@ -2114,9 +2131,15 @@ int msm_dsi_host_xfer_prepare(struct mipi_dsi_host *host,
+ 	 * mdp clock need to be enabled to receive dsi interrupt
+ 	 */
+ 	pm_runtime_get_sync(&msm_host->pdev->dev);
+-	cfg_hnd->ops->link_clk_set_rate(msm_host);
++	if (!msm_host->enabled)
++		cfg_hnd->ops->link_clk_set_rate(msm_host);
+ 	cfg_hnd->ops->link_clk_enable(msm_host);
+ 
++	/* Wait for CMD_MDP idle before altering REG_DSI_CTRL / DMA power mode
++	 * to prevent 4-lane HS FIFO underflow (0x8888xxxx) during live updates.
++	 */
++	dsi_wait4cmd_mdp_idle(msm_host);
++
+ 	/* TODO: vote for bus bandwidth */
+ 
+ 	if (!(msg->flags & MIPI_DSI_MSG_USE_LPM))
+@@ -2139,6 +2162,7 @@ void msm_dsi_host_xfer_restore(struct mipi_dsi_host *host,
+ 	const struct msm_dsi_cfg_handler *cfg_hnd = msm_host->cfg_hnd;
+ 
+ 	dsi_intr_ctrl(msm_host, DSI_IRQ_MASK_CMD_DMA_DONE, 0);
++	dsi_wait4cmd_mdp_idle(msm_host);
+ 	dsi_write(msm_host, REG_DSI_CTRL, msm_host->dma_cmd_ctrl_restore);
+ 
+ 	if (!(msg->flags & MIPI_DSI_MSG_USE_LPM))
+diff --git a/drivers/gpu/drm/panel/Kconfig b/drivers/gpu/drm/panel/Kconfig
+index 407c5f6a2..d59142c5a 100644
+--- a/drivers/gpu/drm/panel/Kconfig
++++ b/drivers/gpu/drm/panel/Kconfig
+@@ -816,6 +816,18 @@ config DRM_PANEL_SAMSUNG_S6E3HA8
+ 	select DRM_DISPLAY_DSC_HELPER
+ 	select VIDEOMODE_HELPERS
+ 
++config DRM_PANEL_SAMSUNG_S6E3HA9
++	tristate "Samsung S6E3HA9 DSI command mode panel"
++	depends on GPIOLIB
++	depends on OF
++	depends on DRM_MIPI_DSI
++	select DRM_DISPLAY_HELPER
++	select DRM_DISPLAY_DSC_HELPER
++	help
++	  Say Y or M here if you want to enable support for the
++	  Samsung S6E3HA9 DDIC and connected MIPI DSI panel.
++	  Supports Samsung AMB611WE01 / AMB644WF01 (Galaxy S10 / S10+).
++
+ config DRM_PANEL_SAMSUNG_S6E63J0X03
+ 	tristate "Samsung S6E63J0X03 DSI command mode panel"
+ 	depends on OF
+diff --git a/drivers/gpu/drm/panel/Makefile b/drivers/gpu/drm/panel/Makefile
+index 3615a761b..1fd15b073 100644
+--- a/drivers/gpu/drm/panel/Makefile
++++ b/drivers/gpu/drm/panel/Makefile
+@@ -81,6 +81,7 @@ obj-$(CONFIG_DRM_PANEL_SAMSUNG_S6D7AA0) += panel-samsung-s6d7aa0.o
+ obj-$(CONFIG_DRM_PANEL_SAMSUNG_S6E3FA7) += panel-samsung-s6e3fa7.o
+ obj-$(CONFIG_DRM_PANEL_SAMSUNG_S6E3HA2) += panel-samsung-s6e3ha2.o
+ obj-$(CONFIG_DRM_PANEL_SAMSUNG_S6E3HA8) += panel-samsung-s6e3ha8.o
++obj-$(CONFIG_DRM_PANEL_SAMSUNG_S6E3HA9) += panel-samsung-s6e3ha9.o
+ obj-$(CONFIG_DRM_PANEL_SAMSUNG_S6E63J0X03) += panel-samsung-s6e63j0x03.o
+ obj-$(CONFIG_DRM_PANEL_SAMSUNG_S6E63M0) += panel-samsung-s6e63m0.o
+ obj-$(CONFIG_DRM_PANEL_SAMSUNG_S6E63M0_SPI) += panel-samsung-s6e63m0-spi.o
+diff --git a/drivers/regulator/s2dos05-regulator.c b/drivers/regulator/s2dos05-regulator.c
+index 1463585c4..cb42661b3 100644
+--- a/drivers/regulator/s2dos05-regulator.c
++++ b/drivers/regulator/s2dos05-regulator.c
+@@ -22,6 +22,7 @@
+ struct s2dos05_data {
+ 	struct regmap *regmap;
+ 	struct device *dev;
++	struct regulator_dev *rdev[S2DOS05_REGULATOR_MAX];
+ };
+ 
+ #define _BUCK(macro)	S2DOS05_BUCK##macro
+@@ -92,19 +93,19 @@ static const struct regulator_ops s2dos05_ops = {
+ 
+ static const struct regulator_desc regulators[S2DOS05_REGULATOR_MAX] = {
+ 		// name, id, ops, min_uv, uV_step, vsel_reg, enable_reg
+-		LDO_DESC("ldo1", _LDO(1), &_ldo_ops(), _LDO(_MIN1),
++		LDO_DESC("s2dos05-ldo1", _LDO(1), &_ldo_ops(), _LDO(_MIN1),
+ 			_LDO(_STEP1), _REG(_LDO1_CFG),
+ 			_REG(_EN), _MASK(_L1), _TIME(_LDO), _REG(_LDO1_CFG)),
+-		LDO_DESC("ldo2", _LDO(2), &_ldo_ops(), _LDO(_MIN1),
++		LDO_DESC("s2dos05-ldo2", _LDO(2), &_ldo_ops(), _LDO(_MIN1),
+ 			_LDO(_STEP1), _REG(_LDO2_CFG),
+ 			_REG(_EN), _MASK(_L2), _TIME(_LDO), _REG(_LDO2_CFG)),
+-		LDO_DESC("ldo3", _LDO(3), &_ldo_ops(), _LDO(_MIN2),
++		LDO_DESC("s2dos05-ldo3", _LDO(3), &_ldo_ops(), _LDO(_MIN2),
+ 			_LDO(_STEP1), _REG(_LDO3_CFG),
+ 			_REG(_EN), _MASK(_L3), _TIME(_LDO), _REG(_LDO3_CFG)),
+-		LDO_DESC("ldo4", _LDO(4), &_ldo_ops(), _LDO(_MIN2),
++		LDO_DESC("s2dos05-ldo4", _LDO(4), &_ldo_ops(), _LDO(_MIN2),
+ 			_LDO(_STEP1), _REG(_LDO4_CFG),
+ 			_REG(_EN), _MASK(_L4), _TIME(_LDO), _REG(_LDO4_CFG)),
+-		BUCK_DESC("buck", _BUCK(1), &_buck_ops(), _BUCK(_MIN1),
++		BUCK_DESC("s2dos05-buck1", _BUCK(1), &_buck_ops(), _BUCK(_MIN1),
+ 			_BUCK(_STEP1), _REG(_BUCK_VOUT),
+ 			_REG(_EN), _MASK(_B1), _TIME(_BUCK), _REG(_BUCK_CFG)),
+ };
+@@ -126,11 +127,12 @@ static int s2dos05_pmic_probe(struct platform_device *pdev)
+ 	s2dos05->regmap = iodev->regmap_pmic;
+ 	s2dos05->dev = dev;
+ 	if (!dev->of_node)
+-		dev->of_node = dev->parent->of_node;
++		device_set_of_node_from_dev(dev, dev->parent);
+ 
+ 	config.dev = dev;
+ 	config.driver_data = s2dos05;
+ 
++
+ 	for (int i = 0; i < rdev_num; i++) {
+ 		struct regulator_dev *regulator;
+ 
+@@ -140,11 +142,115 @@ static int s2dos05_pmic_probe(struct platform_device *pdev)
+ 			return dev_err_probe(&pdev->dev, PTR_ERR(regulator),
+ 					"regulator init failed for %d\n", i);
+ 		}
++		s2dos05->rdev[i] = regulator;
++
++		/*
++		 * beyond2q: ABL 的 dtbo overlay 里 s2dos05 各 rail 没有
++		 * regulator-always-on，注册后全是 disabled：
++		 *   - 触控 AVDD(ldo3) 没电 -> s6sy761 probe 超时 -110
++		 *   - 显示 vdd3/vddr/vci 也只是靠 bootloader 碰巧开着
++		 * 直接调 desc->ops->enable() 强制上电（bring-up 用）。
++		 */
++		/*
++		 * 必须同时标记 always_on：否则 regulator_init_complete()
++		 * 会在启动 10 秒后把所有"没人用"的 regulator 关掉
++		 * （实测 31.7s 打印 "s2dos05-ldo3: disabling"）。
++		 */
++		((struct regulation_constraints *)regulator->constraints)->always_on = true;
++
++		if (regulator->desc->ops->enable) {
++			int en = regulator->desc->ops->enable(regulator);
++			if (en)
++				dev_warn(&pdev->dev, "force enable %s failed: %d\n",
++					 regulators[i].name, en);
++			else
++				dev_info(&pdev->dev, "force enabled %s\n",
++					 regulators[i].name);
++		}
++
+ 	}
+ 
+ 	return 0;
+ }
+ 
++/*
++ * beyond2q: 面板逻辑供电开关
++ *
++ * 分工（从 stock 的 sec,regulator_dvdd/avdd 查到的）：
++ *   ldo2 + ldo3  -> 触控 s6sy761（dvdd/avdd），不能动
++ *   ldo1 + ldo4 + buck1 -> 面板 vdd3 / vci / vddr
++ *
++ * 屏幕物理损坏，但 AMOLED 的 ELVDD/ELVSS 是 PMIC 的 SWIRE 硬件定序器管的
++ * （stock 的 qpnp-amoled-regulator 带 qcom,swire-control，enable/disable
++ * 只改软件标志位、根本不碰寄存器），软件关不掉；面板复位脚（gpio6）拉低
++ * 也照样亮着（实测）。所以只能断面板的逻辑供电：VCI/VDD3 一没，面板驱动 IC
++ * 死掉，屏幕就黑了，而触控那两路不受影响。
++ *
++ *   echo 0 > /sys/devices/platform/soc@0/c440000.spmi:pmic@0:i2c:2:60/s2dos05-regulator/panel_power
++ *   （路径随 probe 而变，用 `find /sys -name panel_power` 找）
++ *
++ * 0 = 关（屏幕黑），1 = 开。默认保持驱动原来的行为（全开）。
++ */
++static int s2dos05_panel_rail(int i)
++{
++	return i == 0 || i == 3 || i == 4;	/* ldo1 / ldo4 / buck1 */
++}
++
++static ssize_t panel_power_show(struct device *dev,
++				struct device_attribute *attr, char *buf)
++{
++	struct s2dos05_data *s2dos05 = dev_get_drvdata(dev);
++
++	if (!s2dos05 || !s2dos05->rdev[0])
++		return -ENODEV;
++
++	return sysfs_emit(buf, "%d\n",
++			  s2dos05->rdev[0]->desc->ops->is_enabled ?
++			  s2dos05->rdev[0]->desc->ops->is_enabled(s2dos05->rdev[0]) : 0);
++}
++
++static ssize_t panel_power_store(struct device *dev,
++				 struct device_attribute *attr,
++				 const char *buf, size_t count)
++{
++	struct s2dos05_data *s2dos05 = dev_get_drvdata(dev);
++	bool on;
++	int i, ret = 0;
++
++	if (!s2dos05 || !s2dos05->rdev[0])
++		return -ENODEV;
++	if (kstrtobool(buf, &on))
++		return -EINVAL;
++
++	for (i = 0; i < S2DOS05_REGULATOR_MAX; i++) {
++		struct regulator_dev *rdev = s2dos05->rdev[i];
++
++		if (!rdev || !s2dos05_panel_rail(i))
++			continue;
++		if (on) {
++			if (rdev->desc->ops->enable)
++				ret = rdev->desc->ops->enable(rdev);
++		} else {
++			if (rdev->desc->ops->disable)
++				ret = rdev->desc->ops->disable(rdev);
++		}
++		if (ret)
++			dev_warn(dev, "panel_power: %s %s failed: %d\n",
++				 rdev->desc->name, on ? "enable" : "disable", ret);
++	}
++
++	dev_info(dev, "panel_power -> %d (ldo1/ldo4/buck1)\n", on);
++
++	return count;
++}
++static DEVICE_ATTR_RW(panel_power);
++
++static struct attribute *s2dos05_attrs[] = {
++	&dev_attr_panel_power.attr,
++	NULL,
++};
++ATTRIBUTE_GROUPS(s2dos05);
++
+ static const struct platform_device_id s2dos05_pmic_id[] = {
+ 	{ "s2dos05-regulator" },
+ 	{ },
+@@ -154,6 +260,7 @@ MODULE_DEVICE_TABLE(platform, s2dos05_pmic_id);
+ static struct platform_driver s2dos05_platform_driver = {
+ 	.driver = {
+ 		.name = "s2dos05",
++		.dev_groups = s2dos05_groups,
+ 	},
+ 	.probe = s2dos05_pmic_probe,
+ 	.id_table = s2dos05_pmic_id,
+diff --git a/drivers/gpu/drm/panel/panel-samsung-s6e3ha9.c b/drivers/gpu/drm/panel/panel-samsung-s6e3ha9.c
+new file mode 100644
+index 000000000..112b5059e
+--- /dev/null
++++ b/drivers/gpu/drm/panel/panel-samsung-s6e3ha9.c
+@@ -0,0 +1,523 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * Samsung S6E3HA9 AMB644WF01 WQHD (1440x3040) AMOLED command mode panel,
++ * as found in the Samsung Galaxy S10+ (SM-G9750, "beyond2q").
++ *
++ * The initialisation sequence was transcribed from the vendor kernel device
++ * tree (G9750ZHU8HXE1 sources):
++ *
++ *   drivers/gpu/drm/msm/samsung/S6E3HA9_AMB644WF01/
++ *       dsi_panel_S6E3HA9_AMB644WF01_wqhd_octa_cmd.dtsi
++ *       (qcom,mdss-dsi-display-timings/wqhd/qcom,mdss-dsi-on-command)
++ *
++ * and converted to the mainline mipi_dsi multi-context API, following the
++ * structure of panel-samsung-s6e3ha8.c (same DDIC family, S9).
++ *
++ * Panel facts (verified against the device's live device tree dump and the
++ * vendor sources):
++ *   - 1440x3040, 60 Hz, 24 bpp
++ *   - h: front porch 112, pulse 44, back porch 104
++ *   - v: front porch 124, pulse 82, back porch 124
++ *   - 4 DSI lanes, command mode, TE from the panel TE pin
++ *   - DSC 1.1: 2 slices of 720x40, 8 bpc / 8 bpp, block prediction on
++ *   - supplies: vdd3 1.8 V, vddr 1.6 V, vci 3.0 V
++ *   - reset: TLMM gpio 59 (active high), TE: TLMM gpio 8
++ */
++
++#include <linux/backlight.h>
++#include <linux/delay.h>
++#include <linux/mutex.h>
++#include <linux/workqueue.h>
++#include <linux/gpio/consumer.h>
++#include <linux/module.h>
++#include <linux/of.h>
++#include <linux/regulator/consumer.h>
++
++#include <drm/display/drm_dsc.h>
++#include <drm/display/drm_dsc_helper.h>
++#include <drm/drm_mipi_dsi.h>
++#include <drm/drm_probe_helper.h>
++#include <drm/drm_panel.h>
++
++/* Samsung S6E3HA9_AMB611WE01 AID (0xB1) duty-off range from vendor DTSI:
++ * 0x0014 (20)   = 0% AID (brightest, ~420 nit)
++ * 0x0B74 (2932) = vendor pac_aid_subdivision dimmest preset (~13% duty)
++ */
++#define S6E3HA9_AID_MIN		0x0014
++#define S6E3HA9_AID_MAX		0x0b74
++#define S6E3HA9_BL_MAX		100
++
++struct s6e3ha9 {
++	struct drm_panel panel;
++	struct mipi_dsi_device *dsi;
++	struct drm_dsc_config dsc;
++	struct gpio_desc *reset_gpio;
++	struct regulator_bulk_data *supplies;
++	struct backlight_device *bl;
++	struct mutex lock;
++	struct delayed_work bl_work;
++	int pending_level;
++	u16 last_aid;
++	unsigned long last_bl_jiffies;
++	bool enabled;
++};
++
++static const struct regulator_bulk_data s6e3ha9_supplies[] = {
++	{ .supply = "vdd3" },
++	{ .supply = "vddr" },
++	{ .supply = "vci" },
++};
++
++static inline struct s6e3ha9 *to_s6e3ha9(struct drm_panel *panel)
++{
++	return container_of(panel, struct s6e3ha9, panel);
++}
++
++#define s6e3ha9_test_key_on_lvl1(ctx) \
++	mipi_dsi_dcs_write_seq_multi(ctx, 0x9f, 0xa5, 0xa5)
++#define s6e3ha9_test_key_off_lvl1(ctx) \
++	mipi_dsi_dcs_write_seq_multi(ctx, 0x9f, 0x5a, 0x5a)
++#define s6e3ha9_test_key_on_lvl2(ctx) \
++	mipi_dsi_dcs_write_seq_multi(ctx, 0xf0, 0x5a, 0x5a)
++#define s6e3ha9_test_key_off_lvl2(ctx) \
++	mipi_dsi_dcs_write_seq_multi(ctx, 0xf0, 0xa5, 0xa5)
++#define s6e3ha9_test_key_on_lvl3(ctx) \
++	mipi_dsi_dcs_write_seq_multi(ctx, 0xfc, 0x5a, 0x5a)
++#define s6e3ha9_test_key_off_lvl3(ctx) \
++	mipi_dsi_dcs_write_seq_multi(ctx, 0xfc, 0xa5, 0xa5)
++#define s6e3ha9_afc_off(ctx) \
++	mipi_dsi_dcs_write_seq_multi(ctx, 0xe2, 0x00, 0x00)
++
++static void s6e3ha9_reset(struct s6e3ha9 *priv)
++{
++	gpiod_set_value_cansleep(priv->reset_gpio, 1);
++	usleep_range(5000, 6000);
++	gpiod_set_value_cansleep(priv->reset_gpio, 0);
++	usleep_range(5000, 6000);
++	gpiod_set_value_cansleep(priv->reset_gpio, 1);
++	usleep_range(5000, 6000);
++}
++
++static int s6e3ha9_on(struct s6e3ha9 *priv)
++{
++	struct mipi_dsi_device *dsi = priv->dsi;
++	struct mipi_dsi_multi_context ctx = { .dsi = dsi };
++
++	dsi->mode_flags |= MIPI_DSI_MODE_LPM;
++
++	/* LV1 (9F) key on */
++	s6e3ha9_test_key_on_lvl1(&ctx);
++
++	/* DSC enable */
++	s6e3ha9_test_key_on_lvl2(&ctx);
++	mipi_dsi_compression_mode_multi(&ctx, true);
++	s6e3ha9_test_key_off_lvl2(&ctx);
++
++	/* Enable the command log buffer */
++	s6e3ha9_test_key_on_lvl2(&ctx);
++	mipi_dsi_dcs_write_seq_multi(&ctx, 0xf2, 0x13);
++	s6e3ha9_test_key_off_lvl2(&ctx);
++
++	/* Sleep out */
++	mipi_dsi_dcs_exit_sleep_mode_multi(&ctx);
++	mipi_dsi_msleep(&ctx, 10);
++
++	s6e3ha9_test_key_on_lvl2(&ctx);
++	mipi_dsi_dcs_write_seq_multi(&ctx, 0xf2, 0x13);
++	s6e3ha9_test_key_off_lvl2(&ctx);
++
++	/* OMOK setting - seamless setting guide, WQHD */
++	s6e3ha9_test_key_on_lvl2(&ctx);
++	mipi_dsi_dcs_write_seq_multi(&ctx, 0x2a, 0x00, 0x00, 0x05, 0x9f); /* CASET */
++	mipi_dsi_dcs_write_seq_multi(&ctx, 0x2b, 0x00, 0x00, 0x0b, 0xdf); /* PASET */
++	mipi_dsi_dcs_write_seq_multi(&ctx, 0xba, 0x01); /* scaler off */
++	s6e3ha9_test_key_off_lvl2(&ctx);
++
++	/* TE vsync on */
++	mipi_dsi_dcs_write_seq_multi(&ctx, 0x35, 0x00);
++
++	s6e3ha9_test_key_on_lvl2(&ctx);
++	mipi_dsi_dcs_write_seq_multi(&ctx, 0xed, 0x04, 0x4c); /* ERR_FG */
++	s6e3ha9_test_key_off_lvl2(&ctx);
++
++	/* FFC setting, 897.6 Mbps per lane */
++	s6e3ha9_test_key_on_lvl3(&ctx);
++	mipi_dsi_dcs_write_seq_multi(&ctx, 0xc5, 0x0d, 0x10, 0xb4, 0x3e, 0x01);
++	s6e3ha9_test_key_off_lvl3(&ctx);
++
++	/* TSP HSYNC */
++	s6e3ha9_test_key_on_lvl2(&ctx);
++	mipi_dsi_dcs_write_seq_multi(&ctx, 0xb9,
++				     0x00, 0xb0, 0x91, 0x09, 0x00, 0x00,
++				     0x00, 0x11, 0x03);
++	s6e3ha9_test_key_off_lvl2(&ctx);
++
++	/* ISC */
++	s6e3ha9_test_key_on_lvl2(&ctx);
++	mipi_dsi_dcs_write_seq_multi(&ctx, 0xb0, 0x04, 0xf6);
++	mipi_dsi_dcs_write_seq_multi(&ctx, 0xf6, 0x43);
++	s6e3ha9_test_key_off_lvl2(&ctx);
++
++	/* STM */
++	s6e3ha9_test_key_on_lvl2(&ctx);
++	mipi_dsi_dcs_write_seq_multi(&ctx, 0x86,
++				     0x01, 0x08, 0x10, 0x21, 0x11, 0x42, 0x01,
++				     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
++				     0x00);
++	s6e3ha9_test_key_off_lvl2(&ctx);
++
++	/* COPR */
++	s6e3ha9_test_key_on_lvl2(&ctx);
++	mipi_dsi_dcs_write_seq_multi(&ctx, 0xe1,
++				     0x05, 0x3f, 0x3f, 0x00, 0x00, 0x00, 0x00,
++				     0x00, 0x00, 0x00, 0x03, 0x3f, 0x00, 0x00,
++				     0x00, 0x00, 0x05, 0x9f, 0x00, 0x53, 0x00,
++				     0x00, 0x00, 0x54, 0x05, 0x9f, 0x00, 0xb8,
++				     0x00, 0x00, 0x00, 0xb9, 0x05, 0x9f, 0x0a,
++				     0xe7, 0x00, 0x00, 0x0a, 0xe8, 0x05, 0x9f,
++				     0x0b, 0x8f, 0x03, 0xc9, 0x00, 0xa5, 0x03,
++				     0xf0, 0x00, 0xc5, 0x03, 0xc9, 0x00, 0xa5,
++				     0x03, 0xf0, 0x00, 0xc5);
++	s6e3ha9_test_key_off_lvl2(&ctx);
++
++	/* Gamma mode 1 */
++	s6e3ha9_test_key_on_lvl2(&ctx);
++	mipi_dsi_dcs_write_seq_multi(&ctx, 0xb0, 0x95, 0xb1);
++	mipi_dsi_dcs_write_seq_multi(&ctx, 0xb1, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00);
++	s6e3ha9_test_key_off_lvl2(&ctx);
++
++	/* POC compensation */
++	s6e3ha9_test_key_on_lvl2(&ctx);
++	mipi_dsi_dcs_write_seq_multi(&ctx, 0xb0, 0x06, 0xb1);
++	mipi_dsi_dcs_write_seq_multi(&ctx, 0xb1,
++				     0x01, 0xaf, 0x00, 0x54, 0x68, 0xcc,
++				     0x78, 0x30, 0xcc, 0x64, 0xff);
++	mipi_dsi_dcs_write_seq_multi(&ctx, 0xb0, 0x02, 0x96);
++	mipi_dsi_dcs_write_seq_multi(&ctx, 0x96, 0x53, 0xff);
++	s6e3ha9_test_key_off_lvl2(&ctx);
++
++	/* Brightness condition set (default level 25500 of 50000) */
++	s6e3ha9_test_key_on_lvl2(&ctx);
++	mipi_dsi_dcs_write_seq_multi(&ctx, 0xca,
++				     0x2a, 0x00, 0x00, 0x00,
++				     0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80,
++				     0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80,
++				     0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80,
++				     0x44, 0x40, 0x00);
++	mipi_dsi_dcs_write_seq_multi(&ctx, 0xb1, 0x00, 0x14); /* AID set: 0% */
++	mipi_dsi_dcs_write_seq_multi(&ctx, 0xb5, 0x19, 0xdc, 0x16); /* MPS/ELVSS */
++	mipi_dsi_dcs_write_seq_multi(&ctx, 0xb0, 0x38, 0xb5);
++	mipi_dsi_dcs_write_seq_multi(&ctx, 0xb5, 0x14);
++	mipi_dsi_dcs_write_seq_multi(&ctx, 0xf4, 0xeb, 0x23); /* VINT */
++	mipi_dsi_dcs_write_seq_multi(&ctx, 0xf7, 0x03); /* gamma/AID update */
++	s6e3ha9_test_key_off_lvl2(&ctx);
++
++	s6e3ha9_test_key_off_lvl1(&ctx);
++
++	return ctx.accum_err;
++}
++
++static int s6e3ha9_apply_aid(struct s6e3ha9 *priv, int level)
++{
++	struct mipi_dsi_device *dsi = priv->dsi;
++	struct mipi_dsi_multi_context ctx = { .dsi = dsi };
++	unsigned long saved_flags;
++	u16 aid;
++
++	if (level < 0)
++		level = 0;
++	if (level > S6E3HA9_BL_MAX)
++		level = S6E3HA9_BL_MAX;
++
++	aid = S6E3HA9_AID_MIN +
++	      ((S6E3HA9_BL_MAX - level) * (S6E3HA9_AID_MAX - S6E3HA9_AID_MIN)) /
++	      S6E3HA9_BL_MAX;
++
++	if (aid == priv->last_aid)
++		return 0;
++
++	/* Send AID update in High-Speed mode while display is live to avoid
++	 * DSI FIFO contention (dsi_err_worker: status=4) and visible flicker.
++	 */
++	saved_flags = dsi->mode_flags;
++	dsi->mode_flags &= ~MIPI_DSI_MODE_LPM;
++
++	s6e3ha9_test_key_on_lvl2(&ctx);
++	{
++		const u8 aid_cmd[] = { 0xb1, aid >> 8, aid & 0xff };
++
++		mipi_dsi_dcs_write_buffer_multi(&ctx, aid_cmd, sizeof(aid_cmd));
++	}
++	mipi_dsi_dcs_write_seq_multi(&ctx, 0xf7, 0x03); /* gamma/AID update */
++	s6e3ha9_test_key_off_lvl2(&ctx);
++
++	dsi->mode_flags = saved_flags;
++
++	if (!ctx.accum_err)
++		priv->last_aid = aid;
++
++	return ctx.accum_err;
++}
++
++static void s6e3ha9_bl_work_fn(struct work_struct *work)
++{
++	struct s6e3ha9 *priv = container_of(to_delayed_work(work),
++					    struct s6e3ha9, bl_work);
++
++	mutex_lock(&priv->lock);
++	if (priv->enabled) {
++		s6e3ha9_apply_aid(priv, priv->pending_level);
++		priv->last_bl_jiffies = jiffies;
++	}
++	mutex_unlock(&priv->lock);
++}
++
++static int s6e3ha9_bl_update_status(struct backlight_device *bl)
++{
++	struct s6e3ha9 *priv = bl_get_data(bl);
++
++	mutex_lock(&priv->lock);
++	priv->pending_level = backlight_get_brightness(bl);
++	if (priv->enabled) {
++		unsigned long next = priv->last_bl_jiffies + msecs_to_jiffies(16);
++		unsigned long delay = time_before(jiffies, next) ? next - jiffies : 0;
++
++		schedule_delayed_work(&priv->bl_work, delay);
++	}
++	mutex_unlock(&priv->lock);
++
++	return 0;
++}
++
++static const struct backlight_ops s6e3ha9_bl_ops = {
++	.update_status = s6e3ha9_bl_update_status,
++};
++
++static int s6e3ha9_enable(struct drm_panel *panel)
++{
++	struct s6e3ha9 *priv = to_s6e3ha9(panel);
++	struct mipi_dsi_device *dsi = priv->dsi;
++	struct mipi_dsi_multi_context ctx = { .dsi = dsi };
++
++	mutex_lock(&priv->lock);
++	s6e3ha9_test_key_on_lvl1(&ctx);
++	mipi_dsi_dcs_set_display_on_multi(&ctx);
++	s6e3ha9_test_key_off_lvl1(&ctx);
++	if (!ctx.accum_err) {
++		priv->enabled = true;
++		priv->last_aid = S6E3HA9_AID_MIN; /* s6e3ha9_on() initialized 0x0014 */
++		if (priv->bl)
++			ctx.accum_err = s6e3ha9_apply_aid(priv,
++					backlight_get_brightness(priv->bl));
++	}
++	mutex_unlock(&priv->lock);
++
++	return ctx.accum_err;
++}
++
++static int s6e3ha9_disable(struct drm_panel *panel)
++{
++	struct s6e3ha9 *priv = to_s6e3ha9(panel);
++	struct mipi_dsi_device *dsi = priv->dsi;
++	struct mipi_dsi_multi_context ctx = { .dsi = dsi };
++
++	mutex_lock(&priv->lock);
++	priv->enabled = false;
++	mutex_unlock(&priv->lock);
++	cancel_delayed_work_sync(&priv->bl_work);
++
++	s6e3ha9_test_key_on_lvl1(&ctx);
++	mipi_dsi_dcs_set_display_off_multi(&ctx);
++	s6e3ha9_test_key_off_lvl1(&ctx);
++
++	s6e3ha9_test_key_on_lvl2(&ctx);
++	s6e3ha9_afc_off(&ctx);
++	s6e3ha9_test_key_off_lvl2(&ctx);
++	mipi_dsi_msleep(&ctx, 20);
++
++	s6e3ha9_test_key_on_lvl1(&ctx);
++	mipi_dsi_dcs_enter_sleep_mode_multi(&ctx);
++	s6e3ha9_test_key_off_lvl1(&ctx);
++	mipi_dsi_msleep(&ctx, 160);
++
++	return ctx.accum_err;
++}
++
++static int s6e3ha9_prepare(struct drm_panel *panel)
++{
++	struct s6e3ha9 *priv = to_s6e3ha9(panel);
++	struct mipi_dsi_device *dsi = priv->dsi;
++	struct mipi_dsi_multi_context ctx = { .dsi = dsi };
++	struct drm_dsc_picture_parameter_set pps;
++	int ret;
++
++	ret = regulator_bulk_enable(ARRAY_SIZE(s6e3ha9_supplies), priv->supplies);
++	if (ret < 0)
++		return ret;
++
++	mipi_dsi_msleep(&ctx, 120);
++	s6e3ha9_reset(priv);
++
++	ret = s6e3ha9_on(priv);
++	if (ret < 0) {
++		gpiod_set_value_cansleep(priv->reset_gpio, 1);
++		goto err;
++	}
++
++	drm_dsc_pps_payload_pack(&pps, &priv->dsc);
++
++	s6e3ha9_test_key_on_lvl1(&ctx);
++	mipi_dsi_picture_parameter_set_multi(&ctx, &pps);
++	s6e3ha9_test_key_off_lvl1(&ctx);
++
++	mipi_dsi_msleep(&ctx, 28);
++
++	return ctx.accum_err;
++
++err:
++	regulator_bulk_disable(ARRAY_SIZE(s6e3ha9_supplies), priv->supplies);
++	return ret;
++}
++
++static int s6e3ha9_unprepare(struct drm_panel *panel)
++{
++	struct s6e3ha9 *priv = to_s6e3ha9(panel);
++
++	return regulator_bulk_disable(ARRAY_SIZE(s6e3ha9_supplies), priv->supplies);
++}
++
++static const struct drm_display_mode s6e3ha9_amb644wf01_wqhd_mode = {
++	.clock = (1440 + 112 + 44 + 104) * (3040 + 124 + 82 + 124) * 60 / 1000,
++	.hdisplay = 1440,
++	.hsync_start = 1440 + 112,
++	.hsync_end = 1440 + 112 + 44,
++	.htotal = 1440 + 112 + 44 + 104,
++	.vdisplay = 3040,
++	.vsync_start = 3040 + 124,
++	.vsync_end = 3040 + 124 + 82,
++	.vtotal = 3040 + 124 + 82 + 124,
++	.width_mm = 67,
++	.height_mm = 141,
++};
++
++static int s6e3ha9_get_modes(struct drm_panel *panel,
++			     struct drm_connector *connector)
++{
++	return drm_connector_helper_get_modes_fixed(connector,
++						    &s6e3ha9_amb644wf01_wqhd_mode);
++}
++
++static const struct drm_panel_funcs s6e3ha9_panel_funcs = {
++	.prepare = s6e3ha9_prepare,
++	.unprepare = s6e3ha9_unprepare,
++	.get_modes = s6e3ha9_get_modes,
++	.enable = s6e3ha9_enable,
++	.disable = s6e3ha9_disable,
++};
++
++static int s6e3ha9_probe(struct mipi_dsi_device *dsi)
++{
++	struct device *dev = &dsi->dev;
++	struct s6e3ha9 *priv;
++	int ret;
++
++	priv = devm_drm_panel_alloc(dev, struct s6e3ha9, panel,
++				    &s6e3ha9_panel_funcs,
++				    DRM_MODE_CONNECTOR_DSI);
++	if (IS_ERR(priv))
++		return PTR_ERR(priv);
++
++	ret = devm_regulator_bulk_get_const(dev, ARRAY_SIZE(s6e3ha9_supplies),
++					    s6e3ha9_supplies, &priv->supplies);
++	if (ret < 0)
++		return dev_err_probe(dev, ret, "failed to get regulators\n");
++
++	priv->reset_gpio = devm_gpiod_get(dev, "reset", GPIOD_OUT_HIGH);
++	if (IS_ERR(priv->reset_gpio))
++		return dev_err_probe(dev, PTR_ERR(priv->reset_gpio),
++				     "failed to get reset-gpios\n");
++
++	mutex_init(&priv->lock);
++	INIT_DELAYED_WORK(&priv->bl_work, s6e3ha9_bl_work_fn);
++	priv->pending_level = S6E3HA9_BL_MAX;
++	priv->dsi = dsi;
++	mipi_dsi_set_drvdata(dsi, priv);
++
++	{
++		const struct backlight_properties bl_props = {
++			.type = BACKLIGHT_RAW,
++			.brightness = S6E3HA9_BL_MAX,
++			.max_brightness = S6E3HA9_BL_MAX,
++		};
++		priv->bl = devm_backlight_device_register(dev, "s6e3ha9-backlight",
++						dev, priv, &s6e3ha9_bl_ops,
++						&bl_props);
++		if (IS_ERR(priv->bl))
++			return dev_err_probe(dev, PTR_ERR(priv->bl),
++					     "failed to register backlight\n");
++	}
++
++	dsi->lanes = 4;
++	dsi->format = MIPI_DSI_FMT_RGB888;
++	dsi->mode_flags = MIPI_DSI_CLOCK_NON_CONTINUOUS |
++			  MIPI_DSI_MODE_LPM;
++
++	priv->panel.prepare_prev_first = true;
++
++	drm_panel_add(&priv->panel);
++
++	/* This panel only supports DSC; unconditionally enable it */
++	dsi->dsc = &priv->dsc;
++
++	priv->dsc.dsc_version_major = 1;
++	priv->dsc.dsc_version_minor = 1;
++	priv->dsc.slice_height = 40;
++	priv->dsc.slice_width = 720;
++	WARN_ON(1440 % priv->dsc.slice_width);
++	priv->dsc.slice_count = 1440 / priv->dsc.slice_width;
++	priv->dsc.bits_per_component = 8;
++	priv->dsc.bits_per_pixel = 8 << 4; /* 4 fractional bits */
++	priv->dsc.block_pred_enable = true;
++
++	ret = mipi_dsi_attach(dsi);
++	if (ret < 0) {
++		dev_err(dev, "failed to attach to DSI host: %d\n", ret);
++		drm_panel_remove(&priv->panel);
++		return ret;
++	}
++
++	return 0;
++}
++
++static void s6e3ha9_remove(struct mipi_dsi_device *dsi)
++{
++	struct s6e3ha9 *priv = mipi_dsi_get_drvdata(dsi);
++	int ret;
++
++	cancel_delayed_work_sync(&priv->bl_work);
++	ret = mipi_dsi_detach(dsi);
++	if (ret < 0)
++		dev_err(&dsi->dev, "failed to detach from DSI host: %d\n", ret);
++
++	drm_panel_remove(&priv->panel);
++}
++
++static const struct of_device_id s6e3ha9_of_match[] = {
++	{ .compatible = "samsung,s6e3ha9" },
++	{ /* sentinel */ }
++};
++MODULE_DEVICE_TABLE(of, s6e3ha9_of_match);
++
++static struct mipi_dsi_driver s6e3ha9_driver = {
++	.probe = s6e3ha9_probe,
++	.remove = s6e3ha9_remove,
++	.driver = {
++		.name = "panel-s6e3ha9",
++		.of_match_table = s6e3ha9_of_match,
++	},
++};
++module_mipi_dsi_driver(s6e3ha9_driver);
++
++MODULE_AUTHOR("beyond2q port");
++MODULE_DESCRIPTION("DRM driver for Samsung S6E3HA9 AMB644WF01 WQHD panel");
++MODULE_LICENSE("GPL");

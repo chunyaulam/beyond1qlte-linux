@@ -1,0 +1,34 @@
+# macOS
+.DS_Store
+
+# Proprietary vendor firmware & Odin/Magisk packages (NEVER commit)
+/firmware/
+/build/
+
+# Unpacked / dumped stock binary images & raw DTBs
+/recon/stock-boot.img
+/recon/stock-boot-unpacked/
+/recon/stock-dtbs/*.img
+/recon/stock-dtbs/*.dtb
+/recon/fdt.dtb
+
+# Personal SSH keys
+/initramfs/authorized_keys
+
+# Build artifacts & stray binaries
+*.img
+*.tar
+*.tar.gz
+*.cpio
+*.ext4
+*.ko
+*.o
+*.dtb
+*.bin
+*.fw
+*.hcd
+*.blob
+*.wmfw
+*.jsn
+*.mdt
+*.b[0-9][0-9]

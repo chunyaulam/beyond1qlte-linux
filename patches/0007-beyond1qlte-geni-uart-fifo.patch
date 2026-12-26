@@ -1,0 +1,77 @@
+diff --git a/drivers/tty/serial/qcom_geni_serial.c b/drivers/tty/serial/qcom_geni_serial.c
+index 8058b839b..36f191fab 100644
+--- a/drivers/tty/serial/qcom_geni_serial.c
++++ b/drivers/tty/serial/qcom_geni_serial.c
+@@ -241,6 +241,8 @@ static void qcom_geni_serial_set_mctrl(struct uart_port *uport,
+ 
+ 	if (mctrl & TIOCM_LOOP)
+ 		port->loopback = RX_TX_CTS_RTS_SORTED;
++	else
++		port->loopback = 0;
+ 
+ 	if (!(mctrl & TIOCM_RTS) && !uport->suspended)
+ 		uart_manual_rfr = UART_MANUAL_RFR_EN | UART_RFR_NOT_READY;
+@@ -819,7 +821,8 @@ static void qcom_geni_serial_start_rx_fifo(struct uart_port *uport)
+ 	if (qcom_geni_serial_secondary_active(uport))
+ 		qcom_geni_serial_stop_rx_fifo(uport);
+ 
+-	geni_se_setup_s_cmd(&port->se, UART_START_READ, 0);
++	geni_se_setup_s_cmd(&port->se, UART_START_READ,
++			    uart_console(uport) ? 0 : UART_PARAM_RFR_OPEN);
+ 
+ 	irq_en = readl(uport->membase + SE_GENI_S_IRQ_EN);
+ 	irq_en |= S_RX_FIFO_WATERMARK_EN | S_RX_FIFO_LAST_EN;
+@@ -861,7 +864,7 @@ static void qcom_geni_serial_stop_rx_dma(struct uart_port *uport)
+ 	}
+ }
+ 
+-static void qcom_geni_serial_start_rx_dma(struct uart_port *uport)
++static void __maybe_unused qcom_geni_serial_start_rx_dma(struct uart_port *uport)
+ {
+ 	struct qcom_geni_serial_port *port = to_dev_port(uport);
+ 	int ret;
+@@ -1357,11 +1360,17 @@ static void qcom_geni_serial_set_termios(struct uart_port *uport,
+ 	else
+ 		stop_bit_len = TX_STOP_BIT_LEN_1;
+ 
+-	/* flow control, clear the CTS_MASK bit if using flow control. */
+-	if (termios->c_cflag & CRTSCTS)
++	/*
++	 * Flow control: clear CTS_MASK and set UPSTAT_AUTOCTS so serial_core
++	 * lets hardware gate TX (SM8150 IO2_DATA_IN reads idle-high TX).
++	 */
++	if (termios->c_cflag & CRTSCTS) {
+ 		tx_trans_cfg &= ~UART_CTS_MASK;
+-	else
++		uport->status |= UPSTAT_AUTOCTS;
++	} else {
+ 		tx_trans_cfg |= UART_CTS_MASK;
++		uport->status &= ~UPSTAT_AUTOCTS;
++	}
+ 
+ 	if (baud) {
+ 		uart_update_timeout(uport, termios->c_cflag, baud);
+@@ -1700,10 +1709,10 @@ static const struct uart_ops qcom_geni_console_pops = {
+ 
+ static const struct uart_ops qcom_geni_uart_pops = {
+ 	.tx_empty = qcom_geni_serial_tx_empty,
+-	.stop_tx = qcom_geni_serial_stop_tx_dma,
+-	.start_tx = qcom_geni_serial_start_tx_dma,
+-	.start_rx = qcom_geni_serial_start_rx_dma,
+-	.stop_rx = qcom_geni_serial_stop_rx_dma,
++	.stop_tx = qcom_geni_serial_stop_tx_fifo,
++	.start_tx = qcom_geni_serial_start_tx_fifo,
++	.start_rx = qcom_geni_serial_start_rx_fifo,
++	.stop_rx = qcom_geni_serial_stop_rx_fifo,
+ 	.set_termios = qcom_geni_serial_set_termios,
+ 	.startup = qcom_geni_serial_startup,
+ 	.request_port = qcom_geni_serial_request_port,
+@@ -1885,7 +1894,7 @@ static const struct qcom_geni_device_data qcom_geni_console_data = {
+ 
+ static const struct qcom_geni_device_data qcom_geni_uart_data = {
+ 	.console = false,
+-	.mode = GENI_SE_DMA,
++	.mode = GENI_SE_FIFO,
+ };
+ 
+ static const struct dev_pm_ops qcom_geni_serial_pm_ops = {

@@ -1,0 +1,95 @@
+diff --git a/drivers/bluetooth/hci_bcm.c b/drivers/bluetooth/hci_bcm.c
+index fff845ed4..03e86edd8 100644
+--- a/drivers/bluetooth/hci_bcm.c
++++ b/drivers/bluetooth/hci_bcm.c
+@@ -277,9 +277,19 @@ static int bcm_gpio_set_power(struct bcm_device *dev, bool powered)
+ 			goto err_lpo_clk_disable;
+ 	}
+ 
++	/* BCM4375 needs a real BT_REG_ON low->high edge to reset out of stale state */
++	if (powered && dev->shutdown) {
++		dev->set_shutdown(dev, false);
++		msleep(50);
++	}
++
+ 	err = dev->set_shutdown(dev, powered);
+ 	if (err)
+ 		goto err_txco_clk_disable;
++	if (powered) {
++		msleep(150);
++		dev_info(dev->dev, "BT_REG_ON pulsed high (+150ms)\n");
++	}
+ 
+ 	err = dev->set_device_wakeup(dev, powered);
+ 	if (err)
+@@ -449,6 +459,10 @@ static int bcm_open(struct hci_uart *hu)
+ 	if (!hci_uart_has_flow_control(hu))
+ 		return -EOPNOTSUPP;
+ 
++	/* BCM4375 combo die: wait for brcmfmac WLAN reset before HCI_OP_RESET */
++	if (hu->serdev)
++		msleep(2500);
++
+ 	bcm = kzalloc(sizeof(*bcm), GFP_KERNEL);
+ 	if (!bcm)
+ 		return -ENOMEM;
+diff --git a/drivers/input/touchscreen/s6sy761.c b/drivers/input/touchscreen/s6sy761.c
+index e1518a75a..6b198b4df 100644
+--- a/drivers/input/touchscreen/s6sy761.c
++++ b/drivers/input/touchscreen/s6sy761.c
+@@ -68,7 +68,7 @@
+ #define S6SY761_MASK_X			0xf0 /* byte 3 */
+ #define S6SY761_MASK_Y			0x0f
+ #define S6SY761_MASK_Z			0x3f /* byte 6 */
+-#define S6SY761_MASK_LEFT_EVENTS	0x3f /* byte 7 */
++#define S6SY761_MASK_LEFT_EVENTS	0x1f /* byte 7: bits 7:5 are flags (0x20 seen on y771) */
+ #define S6SY761_MASK_TOUCH_TYPE		0xc0 /* MSB in byte 6, LSB in byte 7 */
+ 
+ /* event touch state values */
+@@ -416,9 +416,18 @@ static int s6sy761_probe(struct i2c_client *client)
+ 	if (err)
+ 		return err;
+ 
+-	err = s6sy761_hw_init(sdata, &max_x, &max_y);
+-	if (err)
+-		return err;
++	for (int i = 0; i < 8; i++) {
++		err = s6sy761_hw_init(sdata, &max_x, &max_y);
++		if (!err)
++			break;
++		dev_warn(&client->dev, "hw init failed (try %d/8): %d\n",
++			 i + 1, err);
++		msleep(500);
++	}
++	if (err) {
++		dev_err(&client->dev, "hw init failed after retries: %d\n", err);
++		return -EPROBE_DEFER;
++	}
+ 
+ 	sdata->input = devm_input_allocate_device(&client->dev);
+ 	if (!sdata->input)
+diff --git a/drivers/tty/serial/qcom_geni_serial.c b/drivers/tty/serial/qcom_geni_serial.c
+index 8058b839b..0316907c4 100644
+--- a/drivers/tty/serial/qcom_geni_serial.c
++++ b/drivers/tty/serial/qcom_geni_serial.c
+@@ -1357,11 +1357,17 @@ static void qcom_geni_serial_set_termios(struct uart_port *uport,
+ 	else
+ 		stop_bit_len = TX_STOP_BIT_LEN_1;
+ 
+-	/* flow control, clear the CTS_MASK bit if using flow control. */
+-	if (termios->c_cflag & CRTSCTS)
++	/*
++	 * Flow control: clear CTS_MASK and set UPSTAT_AUTOCTS so serial_core
++	 * lets hardware gate TX (SM8150 IO2_DATA_IN reads idle-high TX).
++	 */
++	if (termios->c_cflag & CRTSCTS) {
+ 		tx_trans_cfg &= ~UART_CTS_MASK;
+-	else
++		uport->status |= UPSTAT_AUTOCTS;
++	} else {
+ 		tx_trans_cfg |= UART_CTS_MASK;
++		uport->status &= ~UPSTAT_AUTOCTS;
++	}
+ 
+ 	if (baud) {
+ 		uart_update_timeout(uport, termios->c_cflag, baud);
