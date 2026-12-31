@@ -1,0 +1,1019 @@
+diff --git a/drivers/gpu/drm/msm/dp/dp_debug.c b/drivers/gpu/drm/msm/dp/dp_debug.c
+index cf3838fcd..00fb1a7ba 100644
+--- a/drivers/gpu/drm/msm/dp/dp_debug.c
++++ b/drivers/gpu/drm/msm/dp/dp_debug.c
+@@ -216,6 +216,7 @@ int msm_dp_debug_init(struct device *dev, struct msm_dp_panel *panel,
+ 
+ 	debug->link = link;
+ 	debug->panel = panel;
++	debug->connector = connector;
+ 
+ 	debugfs_create_file("dp_debug", 0444, root,
+ 			debug, &msm_dp_debug_fops);
+diff --git a/drivers/gpu/drm/msm/dp/dp_display.c b/drivers/gpu/drm/msm/dp/dp_display.c
+index d87d47cc7..f12b8a16e 100644
+--- a/drivers/gpu/drm/msm/dp/dp_display.c
++++ b/drivers/gpu/drm/msm/dp/dp_display.c
+@@ -90,6 +90,7 @@ struct msm_dp_display_private {
+ 	struct msm_dp_link    *link;
+ 	struct msm_dp_panel   *panel;
+ 	struct msm_dp_ctrl    *ctrl;
++	struct phy            *phy;
+ 
+ 	struct msm_dp_display_mode msm_dp_mode;
+ 	struct msm_dp msm_dp_display;
+@@ -407,6 +408,17 @@ static int msm_dp_display_process_hpd_high(struct msm_dp_display_private *dp)
+ 	if (rc)
+ 		goto end;
+ 
++	{
++		int phy_lanes = phy_get_bus_width(dp->phy);
++
++		if (phy_lanes > 0 && dp->panel->link_info.num_lanes > phy_lanes) {
++			dev_info(&dp->msm_dp_display.pdev->dev,
++				 "capping DP lanes %u -> %d per PHY bus_width\n",
++				 dp->panel->link_info.num_lanes, phy_lanes);
++			dp->panel->link_info.num_lanes = phy_lanes;
++		}
++	}
++
+ 	msm_dp_link_process_request(dp->link);
+ 
+ 	if (!dp->msm_dp_display.is_edp)
+@@ -759,6 +771,7 @@ static int msm_dp_init_sub_modules(struct msm_dp_display_private *dp)
+ 	phy = devm_phy_get(dev, "dp");
+ 	if (IS_ERR(phy))
+ 		return PTR_ERR(phy);
++	dp->phy = phy;
+ 
+ 	rc = phy_set_mode_ext(phy, PHY_MODE_DP,
+ 			      dp->msm_dp_display.is_edp ? PHY_SUBMODE_EDP : PHY_SUBMODE_DP);
+@@ -902,6 +915,13 @@ static int msm_dp_display_disable(struct msm_dp_display_private *dp)
+ 		 * unplugged interrupt
+ 		 * dongle unplugged out of DUT
+ 		 */
++		/*
++		 * Put still-connected sinks (e.g. DP-to-HDMI hubs) into D3 on
++		 * disable/mode-switch so they cleanly re-lock on re-enable.
++		 */
++		if (dp->hpd_state != ST_DISCONNECT_PENDING &&
++		    msm_dp_display->link_ready)
++			msm_dp_link_psm_config(dp->link, &dp->panel->link_info, true);
+ 		msm_dp_ctrl_off(dp->ctrl);
+ 		msm_dp_display_host_phy_exit(dp);
+ 	}
+@@ -1623,6 +1643,9 @@ void msm_dp_bridge_atomic_enable(struct drm_bridge *drm_bridge,
+ 
+ 	if (hpd_state == ST_DISPLAY_OFF) {
+ 		msm_dp_display_host_phy_init(msm_dp_display);
++		msm_dp_link_psm_config(msm_dp_display->link,
++				       &msm_dp_display->panel->link_info, false);
++		msleep(20);
+ 		force_link_train = true;
+ 	}
+ 
+diff --git a/drivers/gpu/drm/msm/dp/dp_panel.c b/drivers/gpu/drm/msm/dp/dp_panel.c
+index 15b7f6c71..9191f0fc3 100644
+--- a/drivers/gpu/drm/msm/dp/dp_panel.c
++++ b/drivers/gpu/drm/msm/dp/dp_panel.c
+@@ -254,8 +254,10 @@ int msm_dp_panel_get_modes(struct msm_dp_panel *msm_dp_panel,
+ 		return -EINVAL;
+ 	}
+ 
+-	if (msm_dp_panel->drm_edid)
++	if (msm_dp_panel->drm_edid) {
++		drm_edid_connector_update(connector, msm_dp_panel->drm_edid);
+ 		return drm_edid_connector_add_modes(connector);
++	}
+ 
+ 	return 0;
+ }
+diff --git a/drivers/phy/qualcomm/phy-qcom-qmp-combo.c b/drivers/phy/qualcomm/phy-qcom-qmp-combo.c
+index 7b5af30f1..77735d480 100644
+--- a/drivers/phy/qualcomm/phy-qcom-qmp-combo.c
++++ b/drivers/phy/qualcomm/phy-qcom-qmp-combo.c
+@@ -3841,6 +3841,10 @@ static int qmp_combo_typec_mux_set(struct typec_mux_dev *mux, struct typec_mux_s
+ 		new_mode = QMPPHY_MODE_USB3_ONLY;
+ 	}
+ 
++	if (qmp->dp_phy)
++		phy_set_bus_width(qmp->dp_phy,
++				  new_mode == QMPPHY_MODE_DP_ONLY ? 4 : 2);
++
+ 	if (new_mode == qmp->qmpphy_mode) {
+ 		dev_dbg(qmp->dev, "typec_mux_set: same qmpphy mode, bail out\n");
+ 		return 0;
+@@ -4212,6 +4216,7 @@ static int qmp_combo_probe(struct platform_device *pdev)
+ 	}
+ 
+ 	phy_set_drvdata(qmp->dp_phy, qmp);
++	phy_set_bus_width(qmp->dp_phy, 4);
+ 
+ 	if (usb_np == dev->of_node)
+ 		phy_provider = devm_of_phy_provider_register(dev, qmp_combo_phy_xlate);
+diff --git a/drivers/usb/typec/Kconfig b/drivers/usb/typec/Kconfig
+index 2f80c2792..ab01d856d 100644
+--- a/drivers/usb/typec/Kconfig
++++ b/drivers/usb/typec/Kconfig
+@@ -110,6 +110,15 @@ config TYPEC_WUSB3801
+ 	  If you choose to build this driver as a dynamically linked module, the
+ 	  module will be called wusb3801.ko.
+ 
++config TYPEC_MAX77705
++	tristate "Maxim MAX77705 Type-C / DP Alt Mode polled driver"
++	depends on I2C
++	depends on USB_ROLE_SWITCH
++	select DRM_AUX_HPD_BRIDGE
++	help
++	  Say Y or M here to enable the Maxim MAX77705 polled USB Type-C,
++	  dual-role USB, and DisplayPort Alt Mode driver.
++
+ source "drivers/usb/typec/mux/Kconfig"
+ 
+ source "drivers/usb/typec/altmodes/Kconfig"
+diff --git a/drivers/usb/typec/Makefile b/drivers/usb/typec/Makefile
+index 7a368fea6..c78422cd3 100644
+--- a/drivers/usb/typec/Makefile
++++ b/drivers/usb/typec/Makefile
+@@ -11,4 +11,5 @@ obj-$(CONFIG_TYPEC_HD3SS3220)	+= hd3ss3220.o
+ obj-$(CONFIG_TYPEC_STUSB160X) 	+= stusb160x.o
+ obj-$(CONFIG_TYPEC_RT1719)	+= rt1719.o
+ obj-$(CONFIG_TYPEC_WUSB3801)	+= wusb3801.o
++obj-$(CONFIG_TYPEC_MAX77705)	+= max77705_usbc.o
+ obj-$(CONFIG_TYPEC)		+= mux/
+diff --git a/drivers/usb/typec/max77705_usbc.c b/drivers/usb/typec/max77705_usbc.c
+new file mode 100644
+index 000000000..616eb8d6b
+--- /dev/null
++++ b/drivers/usb/typec/max77705_usbc.c
+@@ -0,0 +1,870 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * Maxim MAX77705 USB Type-C / PD / DisplayPort Alt Mode driver
++ * for Samsung Galaxy S10 (SM-G9730 / beyond1qlte).
++ *
++ * The MAX77705 PMIC IRQ line (pm8150l GPIO11) is stuck low on this board
++ * and intentionally disabled in drivers/mfd/max77705.c. Keep the USBC
++ * interrupt masks at 0xFF and drive the state machine via delayed_work.
++ */
++
++#include <linux/auxiliary_bus.h>
++#include <linux/delay.h>
++#include <linux/i2c.h>
++#include <linux/module.h>
++#include <linux/mutex.h>
++#include <linux/of.h>
++#include <linux/property.h>
++#include <linux/regulator/consumer.h>
++#include <linux/sysfs.h>
++#include <linux/unaligned.h>
++#include <linux/usb/role.h>
++#include <linux/usb/typec.h>
++#include <linux/usb/typec_dp.h>
++#include <linux/usb/typec_mux.h>
++#include <linux/workqueue.h>
++
++#include <drm/bridge/aux-bridge.h>
++
++#define REG_HW_REV			0x00
++#define REG_FW_REV			0x01
++#define REG_UIC_INT			0x02
++#define REG_CC_INT			0x03
++#define REG_PD_INT			0x04
++#define REG_VDM_INT			0x05
++#define REG_CC_STATUS0			0x0A
++#define REG_CC_STATUS1			0x0B
++#define REG_PD_STATUS0			0x0C
++#define REG_PD_STATUS1			0x0D
++#define REG_UIC_INT_M			0x0E
++#define REG_CC_INT_M			0x0F
++#define REG_PD_INT_M			0x10
++#define REG_VDM_INT_M			0x11
++#define REG_OPCODE			0x21
++#define REG_OPCODE_END			0x41
++#define REG_OPCODE_RES			0x51
++
++#define UIC_INT_APCMD_RES		BIT(7)
++
++#define OPCODE_CTRL1_READ		0x05
++#define OPCODE_CTRL1_WRITE		0x06
++#define OPCODE_VDM_SET_REQ		0x48
++#define OPCODE_VDM_GET_RESP		0x4B
++#define OPCODE_SET_ALTERNATEMODE	0x55
++#define OPCODE_FW_CLEAR			0x70
++
++#define CTRL1_COM_USB			0x09
++
++#define MAXIM_ENABLE_ALT_SRC_VDM	0x03
++
++#define VDM_ID_DISCOVER_IDENTITY	0x01
++#define VDM_ID_DISCOVER_SVIDS		0x02
++#define VDM_ID_DISCOVER_MODES		0x03
++#define VDM_ID_ENTER_MODE		0x04
++#define VDM_ID_ATTENTION		0x06
++#define VDM_ID_DP_STATUS		0x10
++#define VDM_ID_DP_CONFIGURE		0x11
++
++#define DP_PIN_ASSIGN_A			0x01
++#define DP_PIN_ASSIGN_B			0x02
++#define DP_PIN_ASSIGN_C			0x04
++#define DP_PIN_ASSIGN_D			0x08
++#define DP_PIN_ASSIGN_E			0x10
++#define DP_PIN_ASSIGN_F			0x20
++
++#define POLL_FAST_MS			50
++#define POLL_SLOW_MS			500
++#define VDM_FAST_POLL_COUNT		100	/* ~5s */
++
++struct max77705_usbc {
++	struct device *dev;
++	struct i2c_client *client;
++	struct mutex lock;
++	struct delayed_work poll_work;
++
++	struct typec_port *port;
++	struct typec_switch *ori_sw;
++	struct typec_mux *mux;
++	struct usb_role_switch *role_sw;
++	struct regulator *vbus_reg;
++	struct auxiliary_device *hpd_bridge;
++
++	struct typec_altmode dp_alt;
++	struct typec_displayport_data dp_data;
++	struct typec_mux_state mux_state;
++
++	bool vbus_enabled;
++	bool attached;
++	enum typec_orientation ori;
++	enum usb_role role;
++
++	bool vdm_started;
++	bool has_dp_svid;
++	bool enter_mode_sent;
++	bool dp_configure_sent;
++	bool dp_configure_acked;
++	bool hpd_state;
++	bool hpd_irq;
++	bool hpd_notified;
++	bool mux_is_dp;
++
++	u8 dp_pin_mask;
++	u8 selected_pin;
++	int vdm_fast_polls;
++
++	u8 last_cc0;
++	u8 last_cc1;
++	u8 last_pd0;
++	u8 last_pd1;
++};
++
++static int max77705_usbc_read(struct max77705_usbc *usbc, u8 reg, u8 *buf, u16 len)
++{
++	struct i2c_msg msgs[2] = {
++		{
++			.addr = usbc->client->addr,
++			.flags = 0,
++			.len = 1,
++			.buf = &reg,
++		},
++		{
++			.addr = usbc->client->addr,
++			.flags = I2C_M_RD,
++			.len = len,
++			.buf = buf,
++		},
++	};
++	int ret;
++
++	ret = i2c_transfer(usbc->client->adapter, msgs, 2);
++	return (ret == 2) ? 0 : (ret < 0 ? ret : -EIO);
++}
++
++static int max77705_usbc_write(struct max77705_usbc *usbc, u8 reg, const u8 *data, u16 len)
++{
++	u8 buf[33];
++	struct i2c_msg msg;
++	int ret;
++
++	if (len > 32)
++		return -EINVAL;
++
++	buf[0] = reg;
++	if (len)
++		memcpy(&buf[1], data, len);
++
++	msg.addr = usbc->client->addr;
++	msg.flags = 0;
++	msg.len = len + 1;
++	msg.buf = buf;
++
++	ret = i2c_transfer(usbc->client->adapter, &msg, 1);
++	return (ret == 1) ? 0 : (ret < 0 ? ret : -EIO);
++}
++
++static int max77705_usbc_exec(struct max77705_usbc *usbc, u8 opcode,
++			      const u8 *wdata, u16 wlen,
++			      u8 *res, u16 res_len, int timeout_ms)
++{
++	u8 payload[32];
++	u8 strobe = 0x00;
++	u8 intr = 0;
++	int polls = (timeout_ms + 9) / 10;
++	int ret, i, attempt;
++	bool got;
++
++	if (wlen > 31)
++		return -EINVAL;
++
++	payload[0] = opcode;
++	if (wlen && wdata)
++		memcpy(&payload[1], wdata, wlen);
++
++	for (attempt = 0; attempt < 2; attempt++) {
++		got = false;
++
++		/* Drain any stale UIC_INT before issuing the command. */
++		(void)max77705_usbc_read(usbc, REG_UIC_INT, &intr, 1);
++
++		ret = max77705_usbc_write(usbc, REG_OPCODE, payload, wlen + 1);
++		if (ret)
++			return ret;
++
++		ret = max77705_usbc_write(usbc, REG_OPCODE_END, &strobe, 1);
++		if (ret)
++			return ret;
++
++		for (i = 0; i < polls; i++) {
++			msleep(10);
++			if (max77705_usbc_read(usbc, REG_UIC_INT, &intr, 1) == 0 &&
++			    (intr & UIC_INT_APCMD_RES)) {
++				got = true;
++				break;
++			}
++		}
++
++		if (res && res_len) {
++			memset(res, 0, res_len);
++			ret = max77705_usbc_read(usbc, REG_OPCODE_RES, res, res_len);
++			if (ret)
++				return ret;
++			if (got && res[0] == opcode)
++				return 0;
++			dev_warn(usbc->dev, "opcode 0x%02x got=%d res0=0x%02x (try %d/2)\n",
++				 opcode, got, res[0], attempt + 1);
++			if (attempt == 0)
++				msleep(20);
++		} else {
++			if (got)
++				return 0;
++			dev_warn(usbc->dev, "opcode 0x%02x timeout\n", opcode);
++			return -ETIMEDOUT;
++		}
++	}
++
++	return -EIO;
++}
++
++static void max77705_usbc_route_usb(struct max77705_usbc *usbc)
++{
++	u8 val = CTRL1_COM_USB;
++	u8 res[2];
++
++	if (max77705_usbc_exec(usbc, OPCODE_CTRL1_WRITE, &val, 1, res, 1, 1000))
++		dev_warn(usbc->dev, "failed to write CTRL1=COM_USB\n");
++}
++
++static unsigned long max77705_pin_to_typec_mode(u8 pin)
++{
++	switch (pin) {
++	case DP_PIN_ASSIGN_A:
++		return TYPEC_DP_STATE_A;
++	case DP_PIN_ASSIGN_B:
++		return TYPEC_DP_STATE_B;
++	case DP_PIN_ASSIGN_C:
++		return TYPEC_DP_STATE_C;
++	case DP_PIN_ASSIGN_D:
++		return TYPEC_DP_STATE_D;
++	case DP_PIN_ASSIGN_E:
++		return TYPEC_DP_STATE_E;
++	case DP_PIN_ASSIGN_F:
++		return TYPEC_DP_STATE_F;
++	default:
++		return TYPEC_DP_STATE_C;
++	}
++}
++
++static u8 max77705_select_pin(u8 supported_mask, bool multi_func)
++{
++	static const u8 order_mf[] = {
++		DP_PIN_ASSIGN_D, DP_PIN_ASSIGN_B, DP_PIN_ASSIGN_F,
++		DP_PIN_ASSIGN_C, DP_PIN_ASSIGN_E, DP_PIN_ASSIGN_A,
++	};
++	static const u8 order_dp[] = {
++		DP_PIN_ASSIGN_C, DP_PIN_ASSIGN_E, DP_PIN_ASSIGN_A,
++		DP_PIN_ASSIGN_D, DP_PIN_ASSIGN_B, DP_PIN_ASSIGN_F,
++	};
++	const u8 *order = multi_func ? order_mf : order_dp;
++	int i;
++
++	for (i = 0; i < 6; i++) {
++		if (supported_mask & order[i])
++			return order[i];
++	}
++	return DP_PIN_ASSIGN_C;
++}
++
++static void max77705_apply_mux_usb(struct max77705_usbc *usbc, unsigned long mode)
++{
++	int ret;
++
++	usbc->mux_state.alt = NULL;
++	usbc->mux_state.data = NULL;
++	usbc->mux_state.mode = mode;
++
++	ret = typec_mux_set(usbc->mux, &usbc->mux_state);
++	if (ret)
++		dev_err(usbc->dev, "typec_mux_set(%lu) failed: %d\n", mode, ret);
++	usbc->mux_is_dp = false;
++}
++
++static void max77705_apply_dp_mux(struct max77705_usbc *usbc)
++{
++	unsigned long mode = max77705_pin_to_typec_mode(usbc->selected_pin);
++	int ret;
++
++	usbc->dp_alt.svid = USB_TYPEC_DP_SID;
++	usbc->dp_alt.mode = USB_TYPEC_DP_MODE;
++	usbc->dp_alt.active = 1;
++
++	usbc->dp_data.status = DP_STATUS_ENABLED;
++	if (usbc->hpd_state)
++		usbc->dp_data.status |= DP_STATUS_HPD_STATE;
++	if (usbc->hpd_irq)
++		usbc->dp_data.status |= DP_STATUS_IRQ_HPD;
++	usbc->dp_data.conf = DP_CONF_SET_PIN_ASSIGN(usbc->selected_pin);
++
++	usbc->mux_state.alt = &usbc->dp_alt;
++	usbc->mux_state.data = &usbc->dp_data;
++	usbc->mux_state.mode = mode;
++
++	ret = typec_mux_set(usbc->mux, &usbc->mux_state);
++	if (ret)
++		dev_err(usbc->dev, "typec_mux_set(DP pin=0x%02x) failed: %d\n",
++			usbc->selected_pin, ret);
++	else
++		dev_info(usbc->dev, "DP mux set pin=0x%02x mode=%lu hpd=%d irq=%d\n",
++			 usbc->selected_pin, mode, usbc->hpd_state, usbc->hpd_irq);
++	usbc->mux_is_dp = true;
++}
++
++static void max77705_set_vbus(struct max77705_usbc *usbc, bool on)
++{
++	int ret;
++
++	if (!usbc->vbus_reg || usbc->vbus_enabled == on)
++		return;
++
++	if (on) {
++		ret = regulator_enable(usbc->vbus_reg);
++		if (ret) {
++			dev_warn(usbc->dev, "vbus enable failed: %d\n", ret);
++			return;
++		}
++		usbc->vbus_enabled = true;
++		dev_info(usbc->dev, "OTG VBUS enabled\n");
++	} else {
++		ret = regulator_disable(usbc->vbus_reg);
++		if (ret)
++			dev_warn(usbc->dev, "vbus disable failed: %d\n", ret);
++		usbc->vbus_enabled = false;
++		dev_info(usbc->dev, "OTG VBUS disabled\n");
++	}
++}
++
++static void max77705_notify_hpd(struct max77705_usbc *usbc, bool connected)
++{
++	enum drm_connector_status status = connected ?
++		connector_status_connected : connector_status_disconnected;
++
++	if (!usbc->hpd_bridge || usbc->hpd_notified == connected)
++		return;
++
++	drm_aux_hpd_bridge_notify(&usbc->hpd_bridge->dev, status);
++	usbc->hpd_notified = connected;
++	dev_info(usbc->dev, "DP HPD bridge notify: %s\n",
++		 connected ? "connected" : "disconnected");
++}
++
++static void max77705_handle_dp_status(struct max77705_usbc *usbc, u8 vdm_id)
++{
++	u8 res[15];
++	u32 vdo;
++	u8 port_conn;
++	bool multi_func, hpd, hpd_irq;
++
++	if (max77705_usbc_exec(usbc, OPCODE_VDM_GET_RESP, &vdm_id, 1,
++			       res, sizeof(res), 1000))
++		return;
++
++	vdo = get_unaligned_le32(&res[8]);
++	port_conn = vdo & 0x3;
++	multi_func = !!(vdo & BIT(4));
++	hpd = !!(vdo & BIT(7));
++	hpd_irq = !!(vdo & BIT(8));
++
++	dev_info(usbc->dev, "VDM 0x%02x DP_STATUS=0x%08x conn=%u mf=%d hpd=%d irq=%d\n",
++		 vdm_id, vdo, port_conn, multi_func, hpd, hpd_irq);
++
++	if (!usbc->dp_configure_sent && port_conn != 0) {
++		u8 pin = max77705_select_pin(usbc->dp_pin_mask, multi_func);
++		u8 payload[9] = { 0x0a, 0x11, 0x81, 0x01, 0xff, 0x06, pin, 0x00, 0x00 };
++		u8 ack[8];
++
++		usbc->selected_pin = pin;
++		usbc->dp_configure_sent = true;
++		dev_info(usbc->dev, "sending DP_CONFIGURE pin=0x%02x\n", pin);
++		if (max77705_usbc_exec(usbc, OPCODE_VDM_SET_REQ, payload,
++				       sizeof(payload), ack, sizeof(ack), 1000))
++			dev_warn(usbc->dev, "DP_CONFIGURE send failed\n");
++	}
++
++	usbc->hpd_state = hpd;
++	usbc->hpd_irq = hpd_irq;
++
++	if (usbc->dp_configure_acked) {
++		max77705_apply_dp_mux(usbc);
++		max77705_notify_hpd(usbc, usbc->hpd_state);
++	}
++}
++
++static void max77705_poll_vdm(struct max77705_usbc *usbc)
++{
++	u8 vdm_int = 0, pd_int = 0;
++	u8 res[31];
++
++	if (!usbc->vdm_started) {
++		u8 alt = MAXIM_ENABLE_ALT_SRC_VDM;
++		u8 disc_id[5] = { 0x09, 0x01, 0x80, 0x00, 0xff };
++		u8 ack[8];
++
++		dev_info(usbc->dev, "starting DP Alt Mode VDM negotiation\n");
++		(void)max77705_usbc_exec(usbc, OPCODE_SET_ALTERNATEMODE, &alt, 1,
++					 ack, 2, 1000);
++		(void)max77705_usbc_exec(usbc, OPCODE_VDM_SET_REQ, disc_id,
++					 sizeof(disc_id), ack, sizeof(ack), 1000);
++		usbc->vdm_started = true;
++		usbc->vdm_fast_polls = VDM_FAST_POLL_COUNT;
++	}
++
++	if (max77705_usbc_read(usbc, REG_VDM_INT, &vdm_int, 1))
++		vdm_int = 0;
++	if (max77705_usbc_read(usbc, REG_PD_INT, &pd_int, 1))
++		pd_int = 0;
++
++	if (!vdm_int && !pd_int)
++		return;
++
++	if (vdm_int & BIT(0)) {
++		u8 id = VDM_ID_DISCOVER_IDENTITY;
++
++		if (!max77705_usbc_exec(usbc, OPCODE_VDM_GET_RESP, &id, 1,
++					res, 31, 1000)) {
++			u32 vdo0 = get_unaligned_le32(&res[8]);
++			u32 vdo2 = get_unaligned_le32(&res[16]);
++
++			dev_info(usbc->dev, "VDM DISCOVER_ID vid=0x%04x pid=0x%04x\n",
++				 vdo0 & 0xffff, (vdo2 >> 16) & 0xffff);
++		}
++		usbc->vdm_fast_polls = VDM_FAST_POLL_COUNT;
++	}
++
++	if (vdm_int & BIT(1)) {
++		u8 id = VDM_ID_DISCOVER_SVIDS;
++
++		if (!max77705_usbc_exec(usbc, OPCODE_VDM_GET_RESP, &id, 1,
++					res, 31, 1000)) {
++			int off;
++
++			/* Scan all returned SVID slots (some hubs place 0xFF01 in SVID_1). */
++			for (off = 8; off <= 28; off += 2) {
++				u16 svid = get_unaligned_le16(&res[off]);
++
++				if (svid == USB_TYPEC_DP_SID) {
++					usbc->has_dp_svid = true;
++					dev_info(usbc->dev, "found DP SVID 0x%04x at offset %d\n",
++						 svid, off);
++					break;
++				}
++			}
++		}
++		usbc->vdm_fast_polls = VDM_FAST_POLL_COUNT;
++	}
++
++	if (vdm_int & BIT(2)) {
++		u8 id = VDM_ID_DISCOVER_MODES;
++
++		if (!max77705_usbc_exec(usbc, OPCODE_VDM_GET_RESP, &id, 1,
++					res, 15, 1000)) {
++			u32 hdr = get_unaligned_le32(&res[4]);
++			u32 vdo = get_unaligned_le32(&res[8]);
++			u8 dfp_pins = (vdo >> 8) & 0xff;
++			u8 ufp_pins = (vdo >> 16) & 0xff;
++
++			if (((hdr >> 16) & 0xffff) == USB_TYPEC_DP_SID)
++				usbc->has_dp_svid = true;
++
++			/* Prefer UFP_D pins when present (handles port_cap=1 receptacle hubs). */
++			usbc->dp_pin_mask = ufp_pins ? ufp_pins : dfp_pins;
++			if (!usbc->dp_pin_mask)
++				usbc->dp_pin_mask = ufp_pins | dfp_pins;
++
++			dev_info(usbc->dev,
++				 "VDM DISCOVER_MODES vdo=0x%08x ufp=0x%02x dfp=0x%02x mask=0x%02x\n",
++				 vdo, ufp_pins, dfp_pins, usbc->dp_pin_mask);
++		}
++		if (usbc->has_dp_svid && !usbc->enter_mode_sent) {
++			u8 enter[5] = { 0x09, 0x04, 0x81, 0x01, 0xff };
++			u8 ack[8];
++
++			usbc->enter_mode_sent = true;
++			dev_info(usbc->dev, "sending DP ENTER_MODE\n");
++			(void)max77705_usbc_exec(usbc, OPCODE_VDM_SET_REQ, enter,
++						 sizeof(enter), ack, sizeof(ack), 1000);
++		}
++		usbc->vdm_fast_polls = VDM_FAST_POLL_COUNT;
++	}
++
++	if (vdm_int & BIT(3)) {
++		u8 id = VDM_ID_ENTER_MODE;
++
++		if (!max77705_usbc_exec(usbc, OPCODE_VDM_GET_RESP, &id, 1,
++					res, 11, 1000)) {
++			u32 hdr = get_unaligned_le32(&res[4]);
++
++			dev_info(usbc->dev, "VDM ENTER_MODE hdr=0x%08x type=%u\n",
++				 hdr, (hdr >> 6) & 0x3);
++		}
++		usbc->vdm_fast_polls = VDM_FAST_POLL_COUNT;
++	}
++
++	if (pd_int & BIT(2)) {
++		max77705_handle_dp_status(usbc, VDM_ID_DP_STATUS);
++		usbc->vdm_fast_polls = VDM_FAST_POLL_COUNT;
++	}
++
++	if (pd_int & BIT(3)) {
++		u8 id = VDM_ID_DP_CONFIGURE;
++
++		if (!max77705_usbc_exec(usbc, OPCODE_VDM_GET_RESP, &id, 1,
++					res, 15, 1000)) {
++			u32 hdr = get_unaligned_le32(&res[4]);
++
++			dev_info(usbc->dev, "VDM DP_CONFIGURE resp hdr=0x%08x type=%u\n",
++				 hdr, (hdr >> 6) & 0x3);
++			if (((hdr >> 6) & 0x3) == 1) {
++				usbc->dp_configure_acked = true;
++				max77705_apply_dp_mux(usbc);
++				if (usbc->hpd_state)
++					max77705_notify_hpd(usbc, true);
++			}
++		}
++		usbc->vdm_fast_polls = VDM_FAST_POLL_COUNT;
++	}
++
++	if (pd_int & BIT(4)) {
++		max77705_handle_dp_status(usbc, VDM_ID_ATTENTION);
++		usbc->vdm_fast_polls = VDM_FAST_POLL_COUNT;
++	}
++}
++
++static void max77705_usbc_reset_state(struct max77705_usbc *usbc)
++{
++	max77705_notify_hpd(usbc, false);
++	if (usbc->attached || usbc->mux_is_dp)
++		max77705_apply_mux_usb(usbc, TYPEC_STATE_SAFE);
++
++	if (usbc->ori != TYPEC_ORIENTATION_NONE) {
++		typec_switch_set(usbc->ori_sw, TYPEC_ORIENTATION_NONE);
++		typec_set_orientation(usbc->port, TYPEC_ORIENTATION_NONE);
++		usbc->ori = TYPEC_ORIENTATION_NONE;
++	}
++
++	if (usbc->role != USB_ROLE_NONE) {
++		usb_role_switch_set_role(usbc->role_sw, USB_ROLE_NONE);
++		usbc->role = USB_ROLE_NONE;
++	}
++
++	max77705_set_vbus(usbc, false);
++
++	usbc->attached = false;
++	usbc->vdm_started = false;
++	usbc->has_dp_svid = false;
++	usbc->enter_mode_sent = false;
++	usbc->dp_configure_sent = false;
++	usbc->dp_configure_acked = false;
++	usbc->hpd_state = false;
++	usbc->hpd_irq = false;
++	usbc->dp_pin_mask = 0;
++	usbc->selected_pin = 0;
++	usbc->vdm_fast_polls = 0;
++}
++
++static void max77705_usbc_poll_work(struct work_struct *work)
++{
++	struct max77705_usbc *usbc =
++		container_of(to_delayed_work(work), struct max77705_usbc, poll_work);
++	u8 st[4];
++	u8 cc0, cc1, pd0, pd1;
++	u8 cc_stat, cc_pin;
++	bool data_role, psrdy;
++	unsigned long next_ms;
++
++	mutex_lock(&usbc->lock);
++
++	if (max77705_usbc_read(usbc, REG_CC_STATUS0, st, 4))
++		goto out;
++
++	cc0 = st[0];
++	cc1 = st[1];
++	pd0 = st[2];
++	pd1 = st[3];
++	usbc->last_cc0 = cc0;
++	usbc->last_cc1 = cc1;
++	usbc->last_pd0 = pd0;
++	usbc->last_pd1 = pd1;
++
++	cc_stat = cc0 & 0x07;
++	cc_pin = (cc0 >> 6) & 0x03;
++	data_role = !!(pd1 & BIT(7));
++	psrdy = !!(pd1 & BIT(4));
++
++	if (cc_stat == 0) {
++		if (usbc->attached)
++			dev_info(usbc->dev, "Type-C detached\n");
++		max77705_usbc_reset_state(usbc);
++	} else if (cc_stat == 1 || cc_stat == 2) {
++		enum typec_orientation new_ori = usbc->ori;
++		enum usb_role target_role;
++
++		if (!usbc->attached) {
++			dev_info(usbc->dev,
++				 "Type-C attached: cc0=0x%02x cc1=0x%02x pd0=0x%02x pd1=0x%02x\n",
++				 cc0, cc1, pd0, pd1);
++			usbc->attached = true;
++			if (!usbc->mux_is_dp)
++				max77705_apply_mux_usb(usbc, TYPEC_STATE_USB);
++		}
++
++		if (cc_pin == 1)
++			new_ori = TYPEC_ORIENTATION_NORMAL;
++		else if (cc_pin == 2)
++			new_ori = TYPEC_ORIENTATION_REVERSE;
++
++		if (new_ori != usbc->ori) {
++			typec_switch_set(usbc->ori_sw, new_ori);
++			typec_set_orientation(usbc->port, new_ori);
++			usbc->ori = new_ori;
++			dev_info(usbc->dev, "Type-C orientation -> %d\n", new_ori);
++		}
++
++		max77705_set_vbus(usbc, cc_stat == 2);
++
++		target_role = (cc_stat == 2 || data_role) ?
++			USB_ROLE_HOST : USB_ROLE_DEVICE;
++		if (target_role != usbc->role) {
++			usb_role_switch_set_role(usbc->role_sw, target_role);
++			typec_set_data_role(usbc->port,
++					    target_role == USB_ROLE_HOST ?
++					    TYPEC_HOST : TYPEC_DEVICE);
++			typec_set_pwr_role(usbc->port,
++					   cc_stat == 2 ?
++					   TYPEC_SOURCE : TYPEC_SINK);
++			usbc->role = target_role;
++			dev_info(usbc->dev, "USB role -> %s (cc_stat=%u data_role=%d psrdy=%d)\n",
++				 target_role == USB_ROLE_HOST ? "host" : "device",
++				 cc_stat, data_role, psrdy);
++			if (target_role == USB_ROLE_DEVICE)
++				max77705_usbc_route_usb(usbc);
++		}
++
++		if (target_role == USB_ROLE_HOST && psrdy)
++			max77705_poll_vdm(usbc);
++	}
++
++out:
++	if (usbc->vdm_fast_polls > 0) {
++		usbc->vdm_fast_polls--;
++		next_ms = POLL_FAST_MS;
++	} else {
++		next_ms = POLL_SLOW_MS;
++	}
++	mutex_unlock(&usbc->lock);
++
++	schedule_delayed_work(&usbc->poll_work, msecs_to_jiffies(next_ms));
++}
++
++static ssize_t status_show(struct device *dev, struct device_attribute *attr,
++			   char *buf)
++{
++	struct max77705_usbc *usbc = dev_get_drvdata(dev);
++	const char *ori_str = "none";
++	const char *role_str = "none";
++	int ret;
++
++	mutex_lock(&usbc->lock);
++	if (usbc->ori == TYPEC_ORIENTATION_NORMAL)
++		ori_str = "normal";
++	else if (usbc->ori == TYPEC_ORIENTATION_REVERSE)
++		ori_str = "reverse";
++
++	if (usbc->role == USB_ROLE_HOST)
++		role_str = "host";
++	else if (usbc->role == USB_ROLE_DEVICE)
++		role_str = "device";
++
++	ret = sysfs_emit(buf,
++			 "cc0=0x%02x cc1=0x%02x pd0=0x%02x pd1=0x%02x ori=%s role=%s vbus=%d dp_pin=0x%02x hpd=%d\n",
++			 usbc->last_cc0, usbc->last_cc1,
++			 usbc->last_pd0, usbc->last_pd1,
++			 ori_str, role_str, usbc->vbus_enabled,
++			 usbc->selected_pin, usbc->hpd_state);
++	mutex_unlock(&usbc->lock);
++
++	return ret;
++}
++static DEVICE_ATTR_RO(status);
++
++static struct attribute *max77705_usbc_attrs[] = {
++	&dev_attr_status.attr,
++	NULL,
++};
++ATTRIBUTE_GROUPS(max77705_usbc);
++
++static void max77705_usbc_put_ori_sw(void *data)
++{
++	typec_switch_put(data);
++}
++
++static void max77705_usbc_put_mux(void *data)
++{
++	typec_mux_put(data);
++}
++
++static void max77705_usbc_put_role_sw(void *data)
++{
++	usb_role_switch_put(data);
++}
++
++static void max77705_usbc_unregister_port(void *data)
++{
++	typec_unregister_port(data);
++}
++
++static void max77705_usbc_put_fwnode(void *data)
++{
++	fwnode_handle_put(data);
++}
++
++static int max77705_usbc_probe(struct i2c_client *client)
++{
++	struct device *dev = &client->dev;
++	struct max77705_usbc *usbc;
++	struct fwnode_handle *con;
++	struct typec_capability cap = {};
++	u8 hw_rev = 0, fw_rev = 0, tmp = 0;
++	u8 res[2];
++	int ret;
++
++	usbc = devm_kzalloc(dev, sizeof(*usbc), GFP_KERNEL);
++	if (!usbc)
++		return -ENOMEM;
++
++	usbc->dev = dev;
++	usbc->client = client;
++	mutex_init(&usbc->lock);
++	INIT_DELAYED_WORK(&usbc->poll_work, max77705_usbc_poll_work);
++	i2c_set_clientdata(client, usbc);
++
++	ret = max77705_usbc_read(usbc, REG_HW_REV, &hw_rev, 1);
++	if (ret)
++		return dev_err_probe(dev, -ENODEV, "failed to read HW_REV: %d\n", ret);
++	ret = max77705_usbc_read(usbc, REG_FW_REV, &fw_rev, 1);
++	if (ret)
++		return dev_err_probe(dev, -ENODEV, "failed to read FW_REV: %d\n", ret);
++
++	/* Flush any stale ABL opcode queue and route D+/D- to AP. */
++	(void)max77705_usbc_exec(usbc, OPCODE_FW_CLEAR, NULL, 0, res, 1, 300);
++	max77705_usbc_route_usb(usbc);
++
++	con = device_get_named_child_node(dev, "connector");
++	if (!con)
++		return dev_err_probe(dev, -ENODEV, "missing connector child node\n");
++
++	ret = devm_add_action_or_reset(dev, max77705_usbc_put_fwnode, con);
++	if (ret)
++		return ret;
++
++	usbc->hpd_bridge = devm_drm_dp_hpd_bridge_alloc(dev, to_of_node(con));
++	if (IS_ERR(usbc->hpd_bridge))
++		return dev_err_probe(dev, PTR_ERR(usbc->hpd_bridge),
++				     "failed to alloc dp hpd bridge\n");
++
++	usbc->ori_sw = fwnode_typec_switch_get(con);
++	if (IS_ERR(usbc->ori_sw))
++		return dev_err_probe(dev, PTR_ERR(usbc->ori_sw),
++				     "failed to get typec orientation switch\n");
++	ret = devm_add_action_or_reset(dev, max77705_usbc_put_ori_sw, usbc->ori_sw);
++	if (ret)
++		return ret;
++
++	usbc->mux = fwnode_typec_mux_get(con);
++	if (IS_ERR(usbc->mux))
++		return dev_err_probe(dev, PTR_ERR(usbc->mux),
++				     "failed to get typec mux\n");
++	ret = devm_add_action_or_reset(dev, max77705_usbc_put_mux, usbc->mux);
++	if (ret)
++		return ret;
++
++	usbc->role_sw = fwnode_usb_role_switch_get(con);
++	if (IS_ERR(usbc->role_sw))
++		return dev_err_probe(dev, PTR_ERR(usbc->role_sw),
++				     "failed to get usb role switch\n");
++	ret = devm_add_action_or_reset(dev, max77705_usbc_put_role_sw, usbc->role_sw);
++	if (ret)
++		return ret;
++
++	usbc->vbus_reg = devm_regulator_get_optional(dev, "vbus");
++	if (IS_ERR(usbc->vbus_reg)) {
++		if (PTR_ERR(usbc->vbus_reg) == -ENODEV)
++			usbc->vbus_reg = NULL;
++		else
++			return dev_err_probe(dev, PTR_ERR(usbc->vbus_reg),
++					     "failed to get vbus regulator\n");
++	}
++
++	cap.type = TYPEC_PORT_DRP;
++	cap.data = TYPEC_PORT_DRD;
++	cap.revision = USB_TYPEC_REV_1_3;
++	cap.pd_revision = 0x0300;
++	cap.fwnode = con;
++	cap.driver_data = usbc;
++
++	usbc->port = typec_register_port(dev, &cap);
++	if (IS_ERR(usbc->port))
++		return dev_err_probe(dev, PTR_ERR(usbc->port),
++				     "failed to register typec port\n");
++	ret = devm_add_action_or_reset(dev, max77705_usbc_unregister_port, usbc->port);
++	if (ret)
++		return ret;
++
++	ret = devm_drm_dp_hpd_bridge_add(dev, usbc->hpd_bridge);
++	if (ret)
++		return dev_err_probe(dev, ret, "failed to add dp hpd bridge\n");
++
++	/* Keep all USBC/CC/PD/VDM IRQs masked (PMIC IRQ line is stuck low). */
++	tmp = 0xff;
++	(void)max77705_usbc_write(usbc, REG_UIC_INT_M, &tmp, 1);
++	(void)max77705_usbc_write(usbc, REG_CC_INT_M, &tmp, 1);
++	(void)max77705_usbc_write(usbc, REG_PD_INT_M, &tmp, 1);
++	(void)max77705_usbc_write(usbc, REG_VDM_INT_M, &tmp, 1);
++	(void)max77705_usbc_read(usbc, REG_CC_INT, &tmp, 1);
++	(void)max77705_usbc_read(usbc, REG_PD_INT, &tmp, 1);
++	(void)max77705_usbc_read(usbc, REG_VDM_INT, &tmp, 1);
++
++	dev_info(dev, "MAX77705 USBC ready (HW_REV=0x%02x FW_REV=0x%02x, polled)\n",
++		 hw_rev, fw_rev);
++
++	schedule_delayed_work(&usbc->poll_work, msecs_to_jiffies(200));
++	return 0;
++}
++
++static void max77705_usbc_remove(struct i2c_client *client)
++{
++	struct max77705_usbc *usbc = i2c_get_clientdata(client);
++
++	cancel_delayed_work_sync(&usbc->poll_work);
++	mutex_lock(&usbc->lock);
++	max77705_usbc_reset_state(usbc);
++	mutex_unlock(&usbc->lock);
++}
++
++static const struct of_device_id max77705_usbc_of_match[] = {
++	{ .compatible = "maxim,max77705-usbc" },
++	{ }
++};
++MODULE_DEVICE_TABLE(of, max77705_usbc_of_match);
++
++static struct i2c_driver max77705_usbc_driver = {
++	.driver = {
++		.name = "max77705-usbc",
++		.of_match_table = max77705_usbc_of_match,
++		.dev_groups = max77705_usbc_groups,
++	},
++	.probe = max77705_usbc_probe,
++	.remove = max77705_usbc_remove,
++};
++module_i2c_driver(max77705_usbc_driver);
++
++MODULE_DESCRIPTION("Maxim MAX77705 Type-C / DP Alt Mode polled driver");
++MODULE_LICENSE("GPL");

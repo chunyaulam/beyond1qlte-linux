@@ -103,7 +103,7 @@
    - [x] Native `1440×3040@60` via `S6E3HA9` (`AMB611WE01`) + `S2DOS05` PMIC (`i2c-gpio` `153/154`) + `MSM DPU 5.0` dual DSC 1.1 ([patches/0004-beyond1qlte-s6e3ha9-s2dos05.patch](patches/0004-beyond1qlte-s6e3ha9-s2dos05.patch)).
    - [x] Screen blank/wake (`206 mA` OLED off), `s10-powerkey-screen.service` short-press toggle, `consoleblank=30`.
    - [x] Flicker-free backlight using `0xB1` (AID) + `0xF7 0x03` + `dsi_host.c` `CMD_MDP` idle wait (fixes `HS_FIFO_UNDERFLOW` `0x88881010`). Kernel `#34` improved drag responsiveness (`0 ms` idle fire, `16 ms` coalescing, `30–60 µs` poll) with zero flicker.
-   - [x] `Adreno 640` GPU (`GMU v2.0.261`, Mesa `25.0.7`, `OpenGL ES 3.2 / freedreno FD640`, `kmscube` verified).
+   - [x] `Adreno 640` GPU (`GMU v2.0.261`, Mesa `25.0.7`, `OpenGL ES 3.2 / freedreno FD640`, `kmscube` verified, plus `mesa-vulkan-drivers` / `Turnip Adreno 640` Vulkan `1.3.305` verified via `vulkaninfo`).
    - [x] Phosh `0.46.0` + `phoc` + `squeekboard` + `gnome-console` + `Xwayland` + `firefox-esr` (toggle via `s10-gui {on|off|enable|disable|status}`; default boot stays pure CLI).
 5. **Power, Battery & Thermal** — Verified
    - [x] `MAX77705` PMIC, charger, and fuel gauge calibrated for `SM-G9730` (`3400 mAh`, `13.09 Wh`, `4.35 V`) via [patches/0003-beyond1qlte-max77705-power.patch](patches/0003-beyond1qlte-max77705-power.patch).
@@ -115,12 +115,15 @@
    - [x] **3.5mm Wired Headphones (`WCD9341`)** — Verified: Fixed 3 upstream Linux `v6.18` bugs in `sound/soc/codecs/wcd934x.c` ([patches/0006-beyond1qlte-audio.patch](patches/0006-beyond1qlte-audio.patch)): added `wcd_dt_parse_micbias_info()`, passed `comp->dev->parent` to `wcd_dt_parse_mbhc_data()`, and added `mbhc_mclk_lock` + `mbhc_mclk_users` refcount (eliminated `ln_bb_clk2` warnings and hotplug `MBHC Over Current` OCP buzzing loop). Measured `HPH_L = 36 Ω / HPH_R = 34 Ω`, clean L/R separation, automatic PipeWire switching.
    - [x] **Internal Microphone (`DMIC0` / `DMIC2`)** — Raw capture verified (`48 kHz mono`, `47,769` samples/s, `avg=10, max=93`), exposed in PipeWire via UCM2 `SectionDevice."Mic"` (`hw:0,2`). *(User listening test pending — see below.)*
    - [x] **Rear Torch / Flashlight (`S2MPB02` @ `0x59`)** — Verified: Stock hardware uses Samsung `s2mpb02@59` over `i2c-gpio` (`TLMM 169/170`, `gpio171` flash / `gpio174` torch), **not** `pm8150l_flash`. Disassembled stock `s2mpb02_led_en()` to confirm `0x12` (`[7:6]` mode: `0x00` off / `0xC0` torch), `0x14` (`[3:0]` current `0..15`), `0x15` (`[3:0]` timeout `0x0F`). Added native driver `leds-s2mpb02.ko` ([patches/0008-beyond1qlte-s2mpb02-led.patch](patches/0008-beyond1qlte-s2mpb02-led.patch)); `/sys/class/leds/white:torch` (`max_brightness=9`, `root:feedbackd`) auto-loads at boot and works from both sysfs and **Phosh Quick Settings**.
+7. **USB-C DisplayPort Alt Mode & USB 3.2/2.1 Dual-Role Host** — Verified (`#40`/`#41`)
+   - [x] `MAX77705` polled Type-C / PD / VDM / DP Alt Mode & OTG VBUS driver (`drivers/usb/typec/max77705_usbc.c`), `gpio-sbu-mux` (TLMM `66`/`67`), `usb_1_qmpphy`, `usb_1_dwc3` (`dr_mode = "otg"`), `mdss_dp`, and `muic_usb` guard ([patches/0009-beyond1qlte-max77705-usbc-dp.patch](patches/0009-beyond1qlte-max77705-usbc-dp.patch)).
+   - [x] Automatic 2-lane (Pin D Hub) / 4-lane (Pin C/E direct cable) DP lane switching via `phy_set_bus_width()` / `phy_get_bus_width()`. Verified `HBR2 5.4 Gbps × 2` link training, 256-byte EDID (`28E850`, modes up to `4096×2160`), simultaneous USB 3.2 (`5000 Mbps`) + USB 2.1 (`480 Mbps`) Hub enumeration, and `#41` `msm_dp` D3/D0 sink power cycling, hotplug EDID sync, and `dp_debug` NULL-deref fix.
 
 ---
 
 ## Milestone 5: Repository Organization & Maintenance
 
-- [x] Organized DTS, kernel `defconfig` ([configs/beyond1qlte_defconfig](configs/beyond1qlte_defconfig)), patches (`0001`–`0008`), U-Boot config/env, and build scripts into a standalone Git repo.
+- [x] Organized DTS, kernel `defconfig` ([configs/beyond1qlte_defconfig](configs/beyond1qlte_defconfig)), patches (`0001`–`0009`), U-Boot config/env, and build scripts into a standalone Git repo.
 - [x] Excluded proprietary firmware, build outputs, raw dumps, and personal SSH keys via [`.gitignore`](.gitignore).
 - [x] Recorded firmware SHA-256 checksums and extraction sources in [FIRMWARE.md](FIRMWARE.md) and overview in [README.md](README.md).
 - [x] Provided English documentation at repo root and archived Traditional Chinese roadmap in [docs/SM-G9730-Mainline-Linux-Milestones.zh-HK.md](docs/SM-G9730-Mainline-Linux-Milestones.zh-HK.md).
@@ -130,7 +133,6 @@
 
 - [ ] **Internal mic listening test:** `DMIC0` / `DMIC2` captures live waveform data; pending user recording/playback quality check.
 - [ ] **3.5mm headset mic test:** `AMIC2` (`micbias2 = 2.7 V` fixed in [patches/0006-beyond1qlte-audio.patch](patches/0006-beyond1qlte-audio.patch)); pending physical headset-mic test.
-- [ ] **USB-C DisplayPort Alt Mode:** Prep work done (`CONFIG_DRM_MSM_DP=y`, `CONFIG_PHY_QCOM_QMP_COMBO=y`, `CONFIG_TYPEC_DP_ALTMODE=y`); disabled until an external monitor is available to test `usb-c-connector` bridge.
 - [ ] **Scrolling colored horizontal stripe (deferred):** Full-width noise stripe at `y ≈ 128–160 px` during touch-scrolling updates (never during steady video). Ruled out UBWC, `core_clk`, GPU/`pixman`, and `DSI EoT`; `MIPI_DSI_CLOCK_NON_CONTINUOUS` is required. Next angle: DPU Command Mode `TE` / `tear_check` or `0x44` tear scanline.
 - [ ] **Backlight slider slight lag (deferred):** Improved in Kernel `#34` with zero flicker, still slightly behind rapid finger drags.
 - [ ] **Next full `Image` build will include:** DSI EoT re-enabled in [patches/0004-beyond1qlte-s6e3ha9-s2dos05.patch](patches/0004-beyond1qlte-s6e3ha9-s2dos05.patch) (`MIPI_DSI_MODE_NO_EOT_PACKET` removed) and `CONFIG_LEDS_S2MPB02=m` from [patches/0008-beyond1qlte-s2mpb02-led.patch](patches/0008-beyond1qlte-s2mpb02-led.patch) (currently deployed as out-of-tree `.ko`).

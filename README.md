@@ -12,7 +12,7 @@ See [SM-G9730-Mainline-Linux-Milestones.md](SM-G9730-Mainline-Linux-Milestones.m
 | `dts/sm8150-samsung-beyond1qlte.dts` | Mainline Linux `v6.18` device tree for `beyond1qlte` |
 | `dts/u-boot-beyond1qlte.dts` | U-Boot device tree (`1440×3040` `simplefb`, `sdhc_2`, keys) |
 | `configs/` | U-Boot `beyond1qlte.config` & `beyond1qlte.env` |
-| `patches/` | Kernel patch series (`0001`–`0008`) |
+| `patches/` | Kernel patch series (`0001`–`0009`) |
 | `scripts/` | Build scripts (`build-milestone1.sh`, `build-uboot.sh`, `build-debian-rootfs.sh`, `gen_dtbo_stubs.py`, `mkbootimg_v1.py`) |
 | `initramfs/` | Rescue/USB gadget initramfs (`init`, `muic_usb.c`, `udhcpd.conf`) |
 | `recon/` | Hardware reconnaissance notes & stock text logs (raw images/DTBs excluded) |
@@ -28,11 +28,12 @@ See [SM-G9730-Mainline-Linux-Milestones.md](SM-G9730-Mainline-Linux-Milestones.m
 6. `0006-beyond1qlte-audio.patch` — `qcom-ngd-ctrl`, `sdm845` sound card, & `wcd934x` 3.5mm hotplug/OCP/micbias fixes
 7. `0007-beyond1qlte-geni-uart-fifo.patch` — `uart13` (`0xc8c000`) `GENI_SE_FIFO` + `UART_PARAM_RFR_OPEN` fix for `BCM4375B1` BT @ `3 Mbaud`
 8. `0008-beyond1qlte-s2mpb02-led.patch` — `leds-s2mpb02` torch LED driver for Samsung `s2mpb02@59` camera sub-PMIC
+9. `0009-beyond1qlte-max77705-usbc-dp.patch` — `MAX77705` USB-C PD / DP Alt Mode & dual-role host driver, automatic 2-lane/4-lane QMP combo PHY lane switching, `msm_dp` D3/D0 sink power cycling, hotplug EDID sync & `dp_debug` NULL-deref fix
 
 ## Known Issues & Pending Tests
 
 - **Pending test:** User listening check on internal mic (`DMIC0`/`DMIC2`) and 3.5mm headset mic (`AMIC2` with `micbias2 = 2.7 V` fix).
-- **Pending test:** USB-C DisplayPort Alt Mode (needs external monitor + `usb-c-connector` bridge enabled).
+- **Pending trial (24/7 power & thermal stability):** Currently validating a hybrid protection stack on-device (`s10-power-guard` 3-tier dynamic CPU/GPU scaling `1.79/2.13/2.23 GHz` → `1.48/1.61/1.71 GHz` → `1.21/1.29/1.40 GHz` with 2s temp/load/voltage monitoring, `cpu*-thermal` passive trips tightened to `72°C/80°C` and `gpu-top-thermal` to `70°C`, `s10-charge-limit` / `s10-charge-thermal` 2.0A USB BYPASS / 1.5A charge, plus optional Docker `600%` CPU / `6G` RAM slice) to prevent PMIC/SoC hard resets under sustained heavy load. Once proven stable, integrate the hardware floor into `dts/sm8150-samsung-beyond1qlte.dts` (passive trip points + `pm8150`/`pm8150l` CPU cooling-maps) and `0003-beyond1qlte-max77705-power.patch` defaults, and package `s10-power-guard`, `s10-charge-limit`, `s10-charge-thermal`, and `s10-powerkey-screen` into `scripts/build-debian-rootfs.sh` alongside the updated `configs/beyond1qlte_defconfig`.
 - **Deferred:** Colored horizontal noise stripe (`y ≈ 128–160 px`) during touch-scrolling updates (ruled out UBWC, `core_clk`, GPU/`pixman`, `DSI EoT`; `MIPI_DSI_CLOCK_NON_CONTINUOUS` is required). Next angle: DPU Command Mode `TE` / `tear_check` or `0x44` tear scanline.
 - **Deferred:** Backlight slider slight drag lag (improved in `#34`, zero flicker).
 - **Pending next full `Image` build:** `0004` already removes `MIPI_DSI_MODE_NO_EOT_PACKET` (enabling DSI EoT to match stock `dtbo-8.dts`), and `0008` adds `CONFIG_LEDS_S2MPB02=m` (currently deployed as out-of-tree `.ko`).

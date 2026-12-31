@@ -286,6 +286,20 @@
 		regulator-always-on;
 	};
 
+	dp_sbu_mux: dp-sbu-mux {
+		compatible = "gpio-sbu-mux";
+		enable-gpios = <&tlmm 66 GPIO_ACTIVE_LOW>;
+		select-gpios = <&tlmm 67 GPIO_ACTIVE_HIGH>;
+		mode-switch;
+		orientation-switch;
+
+		port {
+			dp_sbu_mux_ep: endpoint {
+				remote-endpoint = <&max77705_typec_sbu_out>;
+			};
+		};
+	};
+
 	/* S2DOS05 display/touch PMIC over bit-banged i2c-gpio (TLMM 153/154) */
 	i2c_s2dos05: i2c-s2dos05 {
 		compatible = "i2c-gpio";
@@ -431,6 +445,7 @@
 			regulator-min-microvolt = <3072000>;
 			regulator-max-microvolt = <3072000>;
 			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+			regulator-always-on;
 		};
 
 		vreg_l5a_0p875: ldo5 {
@@ -539,6 +554,45 @@
 		io-channels = <&pm8150l_adc ADC5_GPIO1_100K_PU>;
 		io-channel-names = "bat_therm";
 	};
+
+	max77705_usbc: typec@25 {
+		compatible = "maxim,max77705-usbc";
+		reg = <0x25>;
+		vbus-supply = <&otg_vbus>;
+
+		connector {
+			compatible = "usb-c-connector";
+			label = "USB-C";
+			power-role = "dual";
+			data-role = "dual";
+
+			ports {
+				#address-cells = <1>;
+				#size-cells = <0>;
+
+				port@0 {
+					reg = <0>;
+					max77705_hs_in: endpoint {
+						remote-endpoint = <&usb_1_dwc3_hs>;
+					};
+				};
+
+				port@1 {
+					reg = <1>;
+					max77705_typec_mux_in: endpoint {
+						remote-endpoint = <&usb_1_qmpphy_out>;
+					};
+				};
+
+				port@2 {
+					reg = <2>;
+					max77705_typec_sbu_out: endpoint {
+						remote-endpoint = <&dp_sbu_mux_ep>;
+					};
+				};
+			};
+		};
+	};
 };
 
 &pm8150l_adc {
@@ -563,26 +617,32 @@
 };
 
 &usb_1_qmpphy {
-	/* Keep disabled until tested with a real USB-C DP monitor + Type-C PD mux */
-	status = "disabled";
+	status = "okay";
 	vdda-phy-supply = <&vreg_l3c_1p2>;
 	vdda-pll-supply = <&vreg_l18a_0p8>;
+	orientation-switch;
+	mode-switch;
+};
+
+&usb_1_qmpphy_out {
+	remote-endpoint = <&max77705_typec_mux_in>;
 };
 
 &usb_1 {
 	status = "okay";
-	qcom,select-utmi-as-pipe-clk;
 };
 
 &usb_1_dwc3 {
-	dr_mode = "peripheral";
-	maximum-speed = "high-speed";
+	dr_mode = "otg";
+	usb-role-switch;
 	snps,disable-clk-gating;
 	snps,has-lpm-erratum;
 	snps,hird-threshold = /bits/ 8 <0x10>;
 	tx-fifo-resize;
-	phys = <&usb_1_hsphy>;
-	phy-names = "usb2-phy";
+};
+
+&usb_1_dwc3_hs {
+	remote-endpoint = <&max77705_hs_in>;
 };
 
 &tlmm {
@@ -1212,11 +1272,11 @@
  * aux-hpd-bridge; otherwise aux_bridge returns -ENODEV and blocks card0 bind.
  */
 &mdss_dp {
-	status = "disabled";
+	status = "okay";
 };
 
 &mdss_dp_out {
-	data-lanes = <0 1>;
+	data-lanes = <0 1 2 3>;
 };
 
 &mdss_dsi0 {

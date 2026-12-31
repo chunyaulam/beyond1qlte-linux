@@ -39,8 +39,8 @@ if [ -d /sys/fs/pstore ] && [ -n "$(ls -A /sys/fs/pstore 2>/dev/null)" ]; then
     log "pstore: $(ls /sys/fs/pstore | tr '\n' ' ')"
 fi
 
-# Switch MAX77705 MUIC USB D+/D- lines to AP early (keeps USB ready for rootfs or rescue)
-if [ -x /usr/sbin/muic_usb ]; then
+# Switch MAX77705 MUIC USB D+/D- lines to AP early (skip if kernel max77705-usbc driver is bound)
+if [ ! -e /sys/bus/i2c/devices/3-0025/driver ] && [ -x /usr/sbin/muic_usb ]; then
     log "$(/usr/sbin/muic_usb 2>&1)"
 fi
 
@@ -209,7 +209,7 @@ dmesg > /dev/pmsg0 2>/dev/null || true
 (
     while true; do
         sleep 10
-        if [ -n "$UDC" ] && [ -x /usr/sbin/muic_usb ]; then
+        if [ ! -e /sys/bus/i2c/devices/3-0025/driver ] && [ -n "$UDC" ] && [ -x /usr/sbin/muic_usb ]; then
             ST=$(cat "/sys/class/udc/$UDC/state" 2>/dev/null || echo "unknown")
             if [ "$ST" != "configured" ]; then
                 /usr/sbin/muic_usb >> "$LOGFILE" 2>&1 || true

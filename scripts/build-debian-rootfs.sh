@@ -71,8 +71,8 @@ cat > "$ROOTFS_DIR/usr/local/sbin/s10-usb-gadget.sh" <<'EOF'
 #!/bin/sh
 set -eu
 
-# Route MAX77705 MUIC D+/D- to AP
-if [ -x /usr/local/sbin/muic_usb ]; then
+# Route MAX77705 MUIC D+/D- to AP (skip if kernel max77705-usbc driver is bound)
+if [ ! -e /sys/bus/i2c/devices/3-0025/driver ] && [ -x /usr/local/sbin/muic_usb ]; then
     /usr/local/sbin/muic_usb || true
 fi
 
