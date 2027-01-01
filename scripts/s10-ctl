@@ -1,0 +1,633 @@
+#!/usr/bin/env python3
+"""
+s10-ctl — Unified TUI & CLI Control Center for Samsung Galaxy S10 (beyond1qlte) Linux.
+
+Integrates:
+  - Power/Thermal profiles (Normal vs Power via /etc/s10-power.conf + s10-power-guard)
+  - Battery charge thresholds & USB BYPASS current limits (max77705 + s10-charge-thermal)
+  - Docker resource slice limits & container management
+  - Display / Dashboard / Desktop (Phosh, Niri) / Remote (Sunshine, WayVNC) / Backlight
+  - Hardware & System Services (powerkey, usb-gadget, zram, audio, bt, docker)
+  - Diagnostics (built-in 45s 8-core stress test, journal viewer, reboot/shutdown)
+
+CLI shortcuts:
+  s10-ctl status
+  s10-ctl profile normal|power
+  s10-ctl charge <start> <end> [usb_ma] [chg_ma]
+"""
+
+import curses
+import glob
+import os
+import subprocess
+import sys
+import time
+
+CONF_PATH = "/etc/s10-power.conf"
+BAT_DIR = "/sys/class/power_supply/max77705-battery"
+CHG_DIR = "/sys/class/power_supply/max77705-charger"
+BL_PATH = "/sys/class/backlight/s6e3ha9-backlight/brightness"
+BL_MAX_PATH = "/sys/class/backlight/s6e3ha9-backlight/max_brightness"
+GPU_MAX = "/sys/class/devfreq/2c00000.gpu/max_freq"
+SLICE_DIR = "/sys/fs/cgroup/docker.slice/docker-containers.slice"
+SLICE_UNIT = "/etc/systemd/system/docker-containers.slice"
+DOCKER_LIMIT_CONF = "/etc/systemd/system/docker.service.d/10-limits.conf"
+
+ALL_SERVICES = [
+    ("s10-power-guard.service", "Dynamic CPU/GPU & thermal guard"),
+    ("s10-charge-limit.service", "Battery charge limit oneshot"),
+    ("s10-charge-thermal.service", "Battery & PMIC charge current guard"),
+    ("s10-dashboard.service", "NodePane dashboard UI"),
+    ("s10-powerkey-screen.service", "Power key screen toggle"),
+    ("s10-usb-gadget.service", "USB NCM/ACM gadget"),
+    ("s10-zram.service", "zRAM swap"),
+    ("s10-audio-init.service", "Audio codec init"),
+    ("s10-bt-init.service", "Bluetooth init"),
+    ("docker.service", "Docker daemon"),
+    ("s10-niri.service", "Niri Wayland compositor"),
+    ("s10-sunshine.service", "Sunshine game stream"),
+    ("s10-phosh.service", "Phosh mobile GUI"),
+]
+
+
+def read_file(path, default=""):
+    try:
+        with open(path, "r", encoding="utf-8", errors="ignore") as f:
+            return f.read().strip()
+    except OSError:
+        return default
+
+
+def read_int(path, default=0):
+    raw = read_file(path, "")
+    try:
+        return int(raw)
+    except ValueError:
+        return default
+
+
+def write_file(path, content):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(content)
+    os.replace(tmp, path)
+
+
+def run_cmd(args, timeout=15):
+    try:
+        p = subprocess.run(args, capture_output=True, text=True, timeout=timeout)
+        return p.returncode, (p.stdout or "").strip(), (p.stderr or "").strip()
+    except Exception as e:
+        return 1, "", str(e)
+
+
+def load_conf():
+    cfg = {
+        "PROFILE": "power",
+        "CHARGE_START": "55",
+        "CHARGE_END": "60",
+        "USB_INPUT_LIMIT_MA": "2000",
+        "CHARGE_CURRENT_MA": "1500",
+        "DOCKER_CPU_QUOTA_PCT": "0",
+        "DOCKER_MEM_HIGH_G": "5",
+        "DOCKER_MEM_MAX_G": "6",
+    }
+    try:
+        with open(CONF_PATH, "r", encoding="utf-8") as f:
+            for line in f:
+                s = line.strip()
+                if not s or s.startswith("#") or "=" not in s:
+                    continue
+                k, v = s.split("=", 1)
+                cfg[k.strip()] = v.strip().strip('"').strip("'")
+    except OSError:
+        pass
+    if cfg["PROFILE"].lower() in ("normal", "0"):
+        cfg["PROFILE"] = "normal"
+    else:
+        cfg["PROFILE"] = "power"
+    return cfg
+
+
+def save_conf(updates):
+    cfg = load_conf()
+    cfg.update({k: str(v) for k, v in updates.items()})
+    existing_lines = []
+    if os.path.exists(CONF_PATH):
+        with open(CONF_PATH, "r", encoding="utf-8") as f:
+            existing_lines = f.read().splitlines()
+    written = set()
+    out = []
+    for line in existing_lines:
+        s = line.strip()
+        if s and not s.startswith("#") and "=" in s:
+            k = s.split("=", 1)[0].strip()
+            if k in cfg:
+                out.append(f"{k}={cfg[k]}")
+                written.add(k)
+                continue
+        out.append(line)
+    for k, v in cfg.items():
+        if k not in written:
+            out.append(f"{k}={v}")
+    write_file(CONF_PATH, "\n".join(out) + "\n")
+    return cfg
+
+
+def get_max_zone_temp(prefixes):
+    best = 0
+    for z in glob.glob("/sys/class/thermal/thermal_zone*"):
+        ztype = read_file(os.path.join(z, "type"))
+        if any(ztype.startswith(p) for p in prefixes):
+            t = read_int(os.path.join(z, "temp"), 0)
+            if t > best:
+                best = t
+    return best // 1000
+
+
+def get_telemetry():
+    cpu_c = get_max_zone_temp(("cpu",))
+    pmic_c = get_max_zone_temp(("pm8150",))
+    bat_c = read_int(os.path.join(BAT_DIR, "temp"), 0) / 10.0
+    soc = read_int(os.path.join(BAT_DIR, "capacity"), 0)
+    vbat_mv = read_int(os.path.join(BAT_DIR, "voltage_now"), 0) // 1000
+    ibat_ma = read_int(os.path.join(BAT_DIR, "current_now"), 0) // 1000
+    pin_mw = read_int(os.path.join(CHG_DIR, "power_now"), 0) // 1000
+    chg_en = read_int(os.path.join(CHG_DIR, "charge_enabled"), 0)
+    usb_on = read_int(os.path.join(CHG_DIR, "online"), 0)
+    in_lim = read_int(os.path.join(CHG_DIR, "input_current_limit"), 0) // 1000
+    chg_cur = read_int(os.path.join(CHG_DIR, "constant_charge_current"), 0) // 1000
+    c_start = read_int(os.path.join(BAT_DIR, "charge_control_start_threshold"), 0)
+    c_end = read_int(os.path.join(BAT_DIR, "charge_control_end_threshold"), 0)
+    p0m = read_int("/sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq", 0) // 1000
+    p4m = read_int("/sys/devices/system/cpu/cpufreq/policy4/scaling_max_freq", 0) // 1000
+    p7m = read_int("/sys/devices/system/cpu/cpufreq/policy7/scaling_max_freq", 0) // 1000
+    gpu_m = read_int(GPU_MAX, 0) // 1_000_000
+    up = read_file("/proc/uptime", "0").split()[0]
+    try:
+        up_s = int(float(up))
+        up_str = f"{up_s // 3600}h{(up_s % 3600) // 60:02d}m"
+    except ValueError:
+        up_str = "?"
+    cpu_max_raw = read_file(os.path.join(SLICE_DIR, "cpu.max"), "?")
+    mem_max_raw = read_file(os.path.join(SLICE_DIR, "memory.max"), "0")
+    try:
+        mem_max_g = f"{int(mem_max_raw) / (1024**3):.1f}G"
+    except ValueError:
+        mem_max_g = mem_max_raw
+    mode = "BYPASS" if (usb_on and not chg_en) else ("CHG" if usb_on else "BAT")
+    bl_cur = read_int(BL_PATH, 0)
+    bl_max = max(1, read_int(BL_MAX_PATH, 100))
+    bl_pct = round(bl_cur * 100 / bl_max)
+    return {
+        "cpu_c": cpu_c, "pmic_c": pmic_c, "bat_c": bat_c,
+        "soc": soc, "vbat_mv": vbat_mv, "ibat_ma": ibat_ma, "pin_mw": pin_mw,
+        "mode": mode, "in_lim": in_lim, "chg_cur": chg_cur,
+        "c_start": c_start, "c_end": c_end,
+        "p0m": p0m, "p4m": p4m, "p7m": p7m, "gpu_m": gpu_m,
+        "uptime": up_str, "cpu_max": cpu_max_raw, "mem_max": mem_max_g,
+        "bl_pct": bl_pct,
+    }
+
+
+def svc_state(unit):
+    _, out, _ = run_cmd(["systemctl", "is-active", unit], timeout=4)
+    return out or "unknown"
+
+
+def require_root():
+    if os.geteuid() != 0:
+        print("This action requires root. Please run: sudo s10-ctl ...", file=sys.stderr)
+        sys.exit(1)
+
+
+def apply_profile(profile):
+    p = "normal" if profile.lower() in ("normal", "0") else "power"
+    save_conf({"PROFILE": p})
+    run_cmd(["systemctl", "kill", "-s", "HUP", "s10-power-guard.service"])
+    time.sleep(0.5)
+    t = get_telemetry()
+    return f"Profile -> {p.upper()} (p0={t['p0m']} p4={t['p4m']} p7={t['p7m']}MHz gpu={t['gpu_m']}MHz)"
+
+
+def apply_charge(start, end, usb_ma=None, chg_ma=None):
+    updates = {"CHARGE_START": int(start), "CHARGE_END": int(end)}
+    if usb_ma is not None:
+        updates["USB_INPUT_LIMIT_MA"] = int(usb_ma)
+    if chg_ma is not None:
+        updates["CHARGE_CURRENT_MA"] = int(chg_ma)
+    cfg = save_conf(updates)
+    write_file(os.path.join(BAT_DIR, "charge_control_start_threshold"), f"{cfg['CHARGE_START']}\n")
+    write_file(os.path.join(BAT_DIR, "charge_control_end_threshold"), f"{cfg['CHARGE_END']}\n")
+    write_file(os.path.join(CHG_DIR, "input_current_limit"), f"{int(cfg['USB_INPUT_LIMIT_MA']) * 1000}\n")
+    write_file(os.path.join(CHG_DIR, "constant_charge_current"), f"{int(cfg['CHARGE_CURRENT_MA']) * 1000}\n")
+    run_cmd(["systemctl", "kill", "-s", "HUP", "s10-charge-thermal.service"])
+    return f"Charge -> {cfg['CHARGE_START']}-{cfg['CHARGE_END']}% | USB={cfg['USB_INPUT_LIMIT_MA']}mA CHG={cfg['CHARGE_CURRENT_MA']}mA"
+
+
+def apply_docker_limits(cpu_pct=None, mem_high_g=None, mem_max_g=None):
+    updates = {}
+    if cpu_pct is not None:
+        updates["DOCKER_CPU_QUOTA_PCT"] = int(cpu_pct)
+    if mem_high_g is not None:
+        updates["DOCKER_MEM_HIGH_G"] = str(mem_high_g)
+    if mem_max_g is not None:
+        updates["DOCKER_MEM_MAX_G"] = str(mem_max_g)
+    cfg = save_conf(updates)
+    eff_cpu = int(cfg["DOCKER_CPU_QUOTA_PCT"])
+    if eff_cpu <= 0:
+        eff_cpu = 600 if cfg["PROFILE"] == "normal" else 700
+    mh = cfg["DOCKER_MEM_HIGH_G"]
+    mm = cfg["DOCKER_MEM_MAX_G"]
+    slice_txt = (
+        "[Unit]\nDescription=Slice for Docker containers on S10\nBefore=slices.target\n\n"
+        f"[Slice]\nCPUAccounting=yes\nCPUQuota={eff_cpu}%\n"
+        f"MemoryAccounting=yes\nMemoryHigh={mh}G\nMemoryMax={mm}G\n"
+    )
+    write_file(SLICE_UNIT, slice_txt)
+    os.makedirs(os.path.dirname(DOCKER_LIMIT_CONF), exist_ok=True)
+    write_file(DOCKER_LIMIT_CONF, f"[Service]\nCPUAccounting=yes\nCPUQuota={eff_cpu}%\n")
+    run_cmd(["systemctl", "daemon-reload"])
+    run_cmd(["systemctl", "set-property", "docker-containers.slice", f"CPUQuota={eff_cpu}%", f"MemoryHigh={mh}G", f"MemoryMax={mm}G"])
+    run_cmd(["systemctl", "set-property", "docker.service", f"CPUQuota={eff_cpu}%"])
+    run_cmd(["systemctl", "kill", "-s", "HUP", "s10-power-guard.service"])
+    return f"Docker limits -> CPU={eff_cpu}% (cfg={cfg['DOCKER_CPU_QUOTA_PCT']}%), MEM={mh}G/{mm}G"
+
+
+def set_backlight(pct):
+    pct = max(5, min(100, int(pct)))
+    bl_max = max(1, read_int(BL_MAX_PATH, 100))
+    raw = max(1, min(bl_max, round(pct * bl_max / 100)))
+    write_file(BL_PATH, f"{raw}\n")
+    return f"Backlight -> {pct}% ({raw}/{bl_max})"
+
+
+def docker_containers():
+    rc, out, _ = run_cmd(["docker", "ps", "-a", "--format", "{{.Names}}\t{{.Status}}\t{{.Image}}"], timeout=6)
+    if rc != 0 or not out:
+        return []
+    rows = []
+    for line in out.splitlines():
+        parts = line.split("\t", 2)
+        if len(parts) == 3:
+            rows.append(tuple(parts))
+    return rows
+
+
+def print_status():
+    cfg = load_conf()
+    t = get_telemetry()
+    print("=== S10 Status (s10-ctl) ===")
+    print(f"Uptime        : {t['uptime']}")
+    print(f"Power Profile : {cfg['PROFILE'].upper()} (p0={t['p0m']} p4={t['p4m']} p7={t['p7m']} MHz | gpu={t['gpu_m']} MHz)")
+    print(f"Temps         : CPU={t['cpu_c']}C  PMIC={t['pmic_c']}C  BAT={t['bat_c']:.1f}C")
+    print(f"Power         : {t['mode']}  SOC={t['soc']}%  Vbat={t['vbat_mv']}mV  Ibat={t['ibat_ma']}mA  USB={t['pin_mw']}mW")
+    print(f"Charge Limit  : {t['c_start']}%-{t['c_end']}%  USB_IN={t['in_lim']}mA (cfg {cfg['USB_INPUT_LIMIT_MA']}mA)  CHG={t['chg_cur']}mA (cfg {cfg['CHARGE_CURRENT_MA']}mA)")
+    print(f"Docker Slice  : cpu.max={t['cpu_max']} (cfg {cfg['DOCKER_CPU_QUOTA_PCT']}%=auto if 0)  mem.max={t['mem_max']} (cfg {cfg['DOCKER_MEM_HIGH_G']}G/{cfg['DOCKER_MEM_MAX_G']}G)")
+    print(f"Backlight     : {t['bl_pct']}%")
+    print("--- Services ---")
+    for unit, desc in ALL_SERVICES:
+        print(f"  {unit:<28} {svc_state(unit):<10} {desc}")
+    print("--- Docker Containers ---")
+    rows = docker_containers()
+    if not rows:
+        print("  (none or docker unavailable)")
+    for name, st, img in rows:
+        print(f"  {name:<20} {st:<26} {img}")
+
+
+# ---------------- Curses TUI ----------------
+
+class TuiApp:
+    def __init__(self, stdscr):
+        self.scr = stdscr
+        self.msg = "Use Up/Down, Enter to select, q/Esc to go back/quit"
+        curses.curs_set(0)
+        curses.start_color()
+        curses.use_default_colors()
+        curses.init_pair(1, curses.COLOR_CYAN, -1)
+        curses.init_pair(2, curses.COLOR_BLACK, curses.COLOR_CYAN)
+        curses.init_pair(3, curses.COLOR_GREEN, -1)
+        curses.init_pair(4, curses.COLOR_YELLOW, -1)
+        curses.init_pair(5, curses.COLOR_RED, -1)
+
+    def draw_header(self, title):
+        h, w = self.scr.getmaxyx()
+        self.scr.erase()
+        cfg = load_conf()
+        t = get_telemetry()
+        p_col = curses.color_pair(4) if cfg["PROFILE"] == "power" else curses.color_pair(3)
+        bar = f" s10-ctl | {title} "
+        self.scr.addnstr(0, 0, bar.ljust(w), w, curses.color_pair(2) | curses.A_BOLD)
+        s1 = f" Up:{t['uptime']}  Profile:{cfg['PROFILE'].upper()}  CPU:{t['cpu_c']}C  PMIC:{t['pmic_c']}C  BAT:{t['bat_c']:.1f}C  {t['mode']} {t['soc']}% {t['vbat_mv']}mV {t['pin_mw']}mW"
+        s2 = f" MaxFreq: p0={t['p0m']} p4={t['p4m']} p7={t['p7m']}MHz gpu={t['gpu_m']}MHz | Chg:{t['c_start']}-{t['c_end']}% ({t['in_lim']}/{t['chg_cur']}mA) | Docker:{t['cpu_max']} {t['mem_max']}"
+        self.scr.addnstr(1, 0, s1, w - 1, p_col | curses.A_BOLD)
+        self.scr.addnstr(2, 0, s2, w - 1, curses.color_pair(1))
+        self.scr.addnstr(3, 0, "-" * (w - 1), w - 1)
+        if h > 2:
+            self.scr.addnstr(h - 1, 0, f" {self.msg} ", w - 1, curses.color_pair(4))
+        return h, w
+
+    def menu(self, title, items_fn):
+        idx = 0
+        while True:
+            items = items_fn()
+            if not items:
+                return
+            idx = max(0, min(idx, len(items) - 1))
+            h, w = self.draw_header(title)
+            max_rows = max(1, h - 6)
+            start = max(0, idx - max_rows + 1)
+            for row_i, (label, detail, _cb) in enumerate(items[start:start + max_rows]):
+                abs_i = start + row_i
+                y = 4 + row_i
+                line = f"  {label:<32} {detail}"
+                attr = (curses.color_pair(2) | curses.A_BOLD) if abs_i == idx else 0
+                self.scr.addnstr(y, 0, line.ljust(w - 1) if abs_i == idx else line, w - 1, attr)
+            self.scr.refresh()
+            ch = self.scr.getch()
+            if ch in (curses.KEY_UP, ord("k")):
+                idx = (idx - 1) % len(items)
+            elif ch in (curses.KEY_DOWN, ord("j")):
+                idx = (idx + 1) % len(items)
+            elif ch in (ord("q"), 27):
+                return
+            elif ch in (curses.KEY_ENTER, 10, 13):
+                _, _, cb = items[idx]
+                if cb is None:
+                    return
+                res = cb()
+                if isinstance(res, str):
+                    self.msg = res
+
+    def show_text(self, title, text):
+        lines = text.splitlines() or ["(empty)"]
+        offset = 0
+        while True:
+            h, w = self.draw_header(title)
+            body_h = max(1, h - 6)
+            for i in range(body_h):
+                li = offset + i
+                if li >= len(lines):
+                    break
+                self.scr.addnstr(4 + i, 1, lines[li], w - 2)
+            self.scr.addnstr(h - 1, 0, " Up/Down scroll | q/Esc/Enter back ", w - 1, curses.color_pair(4))
+            self.scr.refresh()
+            ch = self.scr.getch()
+            if ch in (curses.KEY_UP, ord("k")):
+                offset = max(0, offset - 1)
+            elif ch in (curses.KEY_DOWN, ord("j")):
+                offset = min(max(0, len(lines) - body_h), offset + 1)
+            elif ch in (ord("q"), 27, curses.KEY_ENTER, 10, 13):
+                return
+
+    def prompt_str(self, prompt, default=""):
+        h, w = self.scr.getmaxyx()
+        curses.echo()
+        curses.curs_set(1)
+        self.scr.addnstr(h - 1, 0, f" {prompt} [{default}]: ".ljust(w - 1), w - 1, curses.color_pair(2))
+        self.scr.refresh()
+        try:
+            raw = self.scr.getstr(h - 1, min(w - 2, len(prompt) + len(default) + 6), 32).decode("utf-8", "ignore").strip()
+        except Exception:
+            raw = ""
+        finally:
+            curses.noecho()
+            curses.curs_set(0)
+        return raw if raw else default
+
+    def confirm(self, prompt):
+        h, w = self.scr.getmaxyx()
+        self.scr.addnstr(h - 1, 0, f" {prompt} [y/N]: ".ljust(w - 1), w - 1, curses.color_pair(5) | curses.A_BOLD)
+        self.scr.refresh()
+        ch = self.scr.getch()
+        return ch in (ord("y"), ord("Y"))
+
+    def run_stress_test(self, secs=45):
+        procs = []
+        lines = []
+        try:
+            for _ in range(8):
+                procs.append(subprocess.Popen(["sha256sum", "/dev/zero"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+            self.scr.nodelay(True)
+            start = time.time()
+            while True:
+                elapsed = int(time.time() - start)
+                t = get_telemetry()
+                cfg = load_conf()
+                line = f"T+{elapsed:02d}s  [{cfg['PROFILE'].upper()}] cpu={t['cpu_c']:2d}C pmic={t['pmic_c']:2d}C vbat={t['vbat_mv']}mV ibat={t['ibat_ma']:4d}mA usb={t['pin_mw']:4d}mW p7={t['p7m']}MHz"
+                lines.append(line)
+                if len(lines) > 18:
+                    lines = lines[-18:]
+                h, w = self.draw_header(f"Stress Test ({elapsed}/{secs}s) — press q to abort")
+                for i, l in enumerate(lines):
+                    if 4 + i >= h - 1:
+                        break
+                    self.scr.addnstr(4 + i, 1, l, w - 2)
+                self.scr.refresh()
+                ch = self.scr.getch()
+                if ch in (ord("q"), 27) or elapsed >= secs:
+                    break
+                time.sleep(2)
+        finally:
+            self.scr.nodelay(False)
+            for p in procs:
+                try:
+                    p.terminate()
+                except Exception:
+                    pass
+            for p in procs:
+                try:
+                    p.wait(timeout=2)
+                except Exception:
+                    p.kill()
+        self.msg = "Stress test finished (all workers stopped)"
+        self.show_text("Stress Test Results", "\n".join(lines))
+
+    def menu_power(self):
+        def items():
+            cfg = load_conf()
+            p = cfg["PROFILE"]
+            return [
+                ("Normal Mode" + ("  [ACTIVE]" if p == "normal" else ""), "Burst 2.23GHz / Cruise 1.71GHz / Trips 72/80C / Docker 600%", lambda: apply_profile("normal")),
+                ("Power Mode" + ("  [ACTIVE]" if p == "power" else ""), "Burst 2.53GHz / Cruise 2.02GHz / Trips 76/84C / Docker 700%", lambda: apply_profile("power")),
+                ("View s10-power-guard logs", "Last 30 journal entries", lambda: self.show_text("s10-power-guard logs", run_cmd(["journalctl", "-u", "s10-power-guard", "-n", "30", "--no-pager"])[1])),
+                ("Back", "", None),
+            ]
+        self.menu("Power & Performance", items)
+
+    def menu_battery(self):
+        def custom_range():
+            st = self.prompt_str("Charge START % (0-99)", load_conf()["CHARGE_START"])
+            en = self.prompt_str("Charge END % (0=unlimited, 1-100)", load_conf()["CHARGE_END"])
+            try:
+                s_i, e_i = int(st), int(en)
+                if not (0 <= s_i <= 100 and 0 <= e_i <= 100):
+                    return "Invalid range (must be 0-100)"
+                return apply_charge(s_i, e_i)
+            except ValueError:
+                return "Invalid number"
+
+        def items():
+            cfg = load_conf()
+            return [
+                ("Preset: 55%-60% (24/7 Server)", "Best battery longevity", lambda: apply_charge(55, 60)),
+                ("Preset: 70%-80% (Daily)", "Balanced plug-in + portable", lambda: apply_charge(70, 80)),
+                ("Preset: Unlimited (100%)", "CHARGE_END=0", lambda: apply_charge(0, 0)),
+                ("Custom Start/End %", f"Current cfg: {cfg['CHARGE_START']}-{cfg['CHARGE_END']}%", custom_range),
+                ("USB Input Limit: 1000mA", "5V 1.0A", lambda: apply_charge(cfg["CHARGE_START"], cfg["CHARGE_END"], usb_ma=1000)),
+                ("USB Input Limit: 1500mA", "5V 1.5A", lambda: apply_charge(cfg["CHARGE_START"], cfg["CHARGE_END"], usb_ma=1500)),
+                ("USB Input Limit: 2000mA", "5V 2.0A (BYPASS headroom)", lambda: apply_charge(cfg["CHARGE_START"], cfg["CHARGE_END"], usb_ma=2000)),
+                ("Charge Current: 500mA", "Slow / cool", lambda: apply_charge(cfg["CHARGE_START"], cfg["CHARGE_END"], chg_ma=500)),
+                ("Charge Current: 1000mA", "Moderate", lambda: apply_charge(cfg["CHARGE_START"], cfg["CHARGE_END"], chg_ma=1000)),
+                ("Charge Current: 1500mA", "Fast (with thermal guard)", lambda: apply_charge(cfg["CHARGE_START"], cfg["CHARGE_END"], chg_ma=1500)),
+                ("View s10-charge-thermal logs", "Last 30 entries", lambda: self.show_text("s10-charge-thermal logs", run_cmd(["journalctl", "-u", "s10-charge-thermal", "-n", "30", "--no-pager"])[1])),
+                ("Back", "", None),
+            ]
+        self.menu("Battery & Charging", items)
+
+    def menu_docker(self):
+        def containers_menu():
+            def citems():
+                rows = docker_containers()
+                res = []
+                for name, st, img in rows:
+                    def make_cb(n=name):
+                        def cb():
+                            if self.confirm(f"Restart container {n}?"):
+                                rc, _, err = run_cmd(["docker", "restart", n], timeout=30)
+                                return f"Restarted {n}" if rc == 0 else f"Failed: {err}"
+                            return "Cancelled"
+                        return cb
+                    res.append((name, f"{st} ({img})", make_cb()))
+                res.append(("Back", "", None))
+                return res
+            self.menu("Docker Containers (Enter = restart)", citems)
+
+        def items():
+            cfg = load_conf()
+            return [
+                ("CPU Quota: Auto (by profile)", "Normal=600% / Power=700%", lambda: apply_docker_limits(cpu_pct=0)),
+                ("CPU Quota: 400%", "4 cores max", lambda: apply_docker_limits(cpu_pct=400)),
+                ("CPU Quota: 600%", "6 cores max", lambda: apply_docker_limits(cpu_pct=600)),
+                ("CPU Quota: 700%", "7 cores max", lambda: apply_docker_limits(cpu_pct=700)),
+                ("CPU Quota: 800%", "Uncapped (all 8 cores)", lambda: apply_docker_limits(cpu_pct=800)),
+                ("Memory: 4G high / 5G max", "Conservative", lambda: apply_docker_limits(mem_high_g=4, mem_max_g=5)),
+                ("Memory: 5G high / 6G max", "Default", lambda: apply_docker_limits(mem_high_g=5, mem_max_g=6)),
+                ("Memory: 6G high / 6.5G max", "Heavy containers", lambda: apply_docker_limits(mem_high_g=6, mem_max_g=6.5)),
+                ("Manage Containers", f"cfg cpu={cfg['DOCKER_CPU_QUOTA_PCT']}% mem={cfg['DOCKER_MEM_HIGH_G']}G/{cfg['DOCKER_MEM_MAX_G']}G", containers_menu),
+                ("Back", "", None),
+            ]
+        self.menu("Docker Limits & Containers", items)
+
+    def menu_display(self):
+        def items():
+            t = get_telemetry()
+            return [
+                ("Restart Dashboard", svc_state("s10-dashboard.service"), lambda: (run_cmd(["systemctl", "restart", "s10-dashboard.service"]), "Restarted s10-dashboard")[1]),
+                ("Backlight: 10%", f"cur={t['bl_pct']}%", lambda: set_backlight(10)),
+                ("Backlight: 30%", "", lambda: set_backlight(30)),
+                ("Backlight: 60%", "", lambda: set_backlight(60)),
+                ("Backlight: 100%", "", lambda: set_backlight(100)),
+                ("Phosh GUI: ON", svc_state("s10-phosh.service"), lambda: run_cmd(["/usr/local/sbin/s10-gui", "on"])[1] or "Phosh started"),
+                ("Phosh GUI: OFF", "Return to CLI/Dashboard", lambda: run_cmd(["/usr/local/sbin/s10-gui", "off"])[1] or "Phosh stopped"),
+                ("Phosh Auto-start: Enable", "", lambda: run_cmd(["/usr/local/sbin/s10-gui", "enable"])[1] or "Enabled"),
+                ("Phosh Auto-start: Disable", "", lambda: run_cmd(["/usr/local/sbin/s10-gui", "disable"])[1] or "Disabled"),
+                ("Restart Niri compositor", svc_state("s10-niri.service"), lambda: (run_cmd(["systemctl", "restart", "s10-niri.service"]), "Restarted s10-niri")[1]),
+                ("Sunshine: ON", svc_state("s10-sunshine.service"), lambda: (run_cmd(["/usr/local/bin/s10-remote", "sunshine-on"]), "Sunshine started")[1]),
+                ("Sunshine: OFF", "", lambda: (run_cmd(["/usr/local/bin/s10-remote", "sunshine-off"]), "Sunshine stopped")[1]),
+                ("WayVNC: ON", "auto-start on DP-1", lambda: run_cmd(["/usr/local/bin/s10-remote", "wayvnc-on"])[1] or "WayVNC enabled"),
+                ("WayVNC: OFF", "", lambda: run_cmd(["/usr/local/bin/s10-remote", "wayvnc-off"])[1] or "WayVNC disabled"),
+                ("Back", "", None),
+            ]
+        self.menu("Display, Desktop & Remote", items)
+
+    def menu_services(self):
+        def svc_action(unit):
+            def items():
+                st = svc_state(unit)
+                return [
+                    ("Start", f"{unit} ({st})", lambda: (run_cmd(["systemctl", "start", unit]), f"Started {unit}")[1]),
+                    ("Stop", f"{unit} ({st})", lambda: (run_cmd(["systemctl", "stop", unit]), f"Stopped {unit}")[1]),
+                    ("Restart", f"{unit} ({st})", lambda: (run_cmd(["systemctl", "restart", unit]), f"Restarted {unit}")[1]),
+                    ("View Logs (40 lines)", "", lambda: self.show_text(unit, run_cmd(["journalctl", "-u", unit, "-n", "40", "--no-pager"])[1])),
+                    ("Back", "", None),
+                ]
+            self.menu(f"Service: {unit}", items)
+
+        def items():
+            res = []
+            for unit, desc in ALL_SERVICES:
+                st = svc_state(unit)
+                res.append((unit, f"[{st}] {desc}", lambda u=unit: svc_action(u)))
+            res.append(("Back", "", None))
+            return res
+        self.menu("Hardware & System Services", items)
+
+    def menu_diag(self):
+        def do_reboot():
+            if self.confirm("Reboot S10 now?"):
+                subprocess.Popen(["systemctl", "reboot"])
+                return "Rebooting..."
+            return "Cancelled"
+
+        def do_poweroff():
+            if self.confirm("Power off S10 now?"):
+                subprocess.Popen(["systemctl", "poweroff"])
+                return "Powering off..."
+            return "Cancelled"
+
+        def items():
+            return [
+                ("Run 45s 8-Core Stress Test", "Live temps / vbat / power monitor", lambda: self.run_stress_test(45)),
+                ("Kernel dmesg (tail 50)", "Recent kernel events", lambda: self.show_text("dmesg", run_cmd(["dmesg", "-T"])[1].splitlines()[-50:] and "\n".join(run_cmd(["dmesg", "-T"])[1].splitlines()[-50:]))),
+                ("Boot history", "journalctl --list-boots", lambda: self.show_text("Boot History", run_cmd(["journalctl", "--list-boots"])[1])),
+                ("Reboot S10", "Requires confirmation", do_reboot),
+                ("Shutdown S10", "Requires confirmation", do_poweroff),
+                ("Back", "", None),
+            ]
+        self.menu("Diagnostics & Stress Test", items)
+
+    def main(self):
+        def items():
+            cfg = load_conf()
+            t = get_telemetry()
+            return [
+                ("1. Power & Performance", f"Profile: {cfg['PROFILE'].upper()} (p7={t['p7m']}MHz)", self.menu_power),
+                ("2. Battery & Charging", f"{t['c_start']}-{t['c_end']}% | USB {t['in_lim']}mA / CHG {t['chg_cur']}mA", self.menu_battery),
+                ("3. Docker Limits & Containers", f"cpu.max={t['cpu_max']} mem.max={t['mem_max']}", self.menu_docker),
+                ("4. Display, Desktop & Remote", f"BL {t['bl_pct']}% | dash={svc_state('s10-dashboard.service')}", self.menu_display),
+                ("5. Hardware & System Services", "Start / Stop / Restart / Logs", self.menu_services),
+                ("6. Diagnostics & Stress Test", "45s burn, dmesg, reboot/poweroff", self.menu_diag),
+                ("Quit", "", None),
+            ]
+        self.menu("Main Menu", items)
+
+
+def main():
+    args = sys.argv[1:]
+    if not args:
+        if os.geteuid() != 0:
+            print("Note: run with 'sudo s10-ctl' for full write access.", file=sys.stderr)
+        curses.wrapper(lambda scr: TuiApp(scr).main())
+        return
+
+    cmd = args[0].lower()
+    if cmd == "status":
+        print_status()
+    elif cmd == "profile" and len(args) >= 2 and args[1].lower() in ("normal", "power", "0", "1"):
+        require_root()
+        print(apply_profile(args[1]))
+    elif cmd == "charge" and len(args) >= 3:
+        require_root()
+        st, en = int(args[1]), int(args[2])
+        usb_ma = int(args[3]) if len(args) >= 4 else None
+        chg_ma = int(args[4]) if len(args) >= 5 else None
+        print(apply_charge(st, en, usb_ma, chg_ma))
+    else:
+        print(__doc__.strip())
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
